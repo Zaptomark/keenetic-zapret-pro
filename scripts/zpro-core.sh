@@ -668,10 +668,10 @@ lan_devices_json() {
 
 health_check_json() {
     _score=0
-    _total=5
+    _total=7
     printf '{"ok":true,"results":['
     _first=1
-    for _dom in discord.com kick.com twitch.tv roblox.com youtube.com; do
+    for _dom in discord.com kick.com twitch.tv roblox.com pastebin.com wattpad.com youtube.com; do
         _res="$(curl -sI -m 4 -w '%{http_code}|%{time_total}' -o /dev/null "https://${_dom}/" 2>/dev/null || echo "000|0")"
         _code="${_res%%|*}"
         _time="${_res##*|}"

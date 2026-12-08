@@ -236,8 +236,8 @@ run_pretty_tests() {
     read -r dom
     echo ""
     if [ -z "$dom" ]; then
-        printf "  ${CYAN}[INFO]${NC} 5 popüler platform ve DNS test ediliyor, lütfen bekleyin...\n\n"
-        for d in discord.com kick.com twitch.tv roblox.com youtube.com; do
+        printf "  ${CYAN}[INFO]${NC} 7 popüler platform ve DNS test ediliyor, lütfen bekleyin...\n\n"
+        for d in discord.com kick.com twitch.tv roblox.com pastebin.com wattpad.com youtube.com; do
             _r="$("$ZPRO_CORE" test-domain "$d")"
             _ok="$(printf '%s' "$_r" | sed -n 's/.*"ok":\([a-z]*\).*/\1/p')"
             _code="$(printf '%s' "$_r" | sed -n 's/.*"http_code":"\([^"]*\)".*/\1/p')"
