@@ -548,6 +548,98 @@ auto_blockcheck() {
     fi
 }
 
+auto_isp_optimize() {
+    # $1 = "json" | "cli"
+    _fmt="${1:-cli}"
+    load_conf
+    _lua_args=""
+    [ -f "${ZAPRET_DIR}/lua/zapret-lib.lua" ] && _lua_args="--lua-init=@${ZAPRET_DIR}/lua/zapret-lib.lua"
+    [ -f "${ZAPRET_DIR}/lua/zapret-antidpi.lua" ] && _lua_args="${_lua_args} --lua-init=@${ZAPRET_DIR}/lua/zapret-antidpi.lua"
+    [ -f "${ZAPRET_DIR}/lua/zapret-auto.lua" ] && _lua_args="${_lua_args} --lua-init=@${ZAPRET_DIR}/lua/zapret-auto.lua"
+
+    _best_opt=""
+    _best_name=""
+    _best_score="-1"
+    _best_avg="999"
+    _results_json=""
+    _first=1
+
+    load_kmods
+    apply_firewall
+
+    _try_isp() {
+        _sname="$1"
+        _sopt="$2"
+        killall nfqws2 2>/dev/null || true
+        "$NFQWS_BIN" --daemon --qnum="$NFQ_NUM" --dpi-desync-fwmark="$ZPRO_MARK" $_lua_args $_sopt >/dev/null 2>&1 || \
+        "$NFQWS_BIN" --daemon --qnum="$NFQ_NUM" $_lua_args $_sopt >/dev/null 2>&1 || true
+
+        _hits=0
+        _sum_t="0"
+        for _d in discord.com kick.com twitch.tv roblox.com; do
+            _r="$(curl -sI -m 2 -w '%{http_code}|%{time_total}' -o /dev/null "https://${_d}/" 2>/dev/null || echo "000|2")"
+            _c="${_r%%|*}"
+            _t="${_r##*|}"
+            if [ "$_c" != "000" ] && [ -n "$_c" ]; then
+                _hits=$((_hits + 1))
+                _sum_t="$(awk -v s="$_sum_t" -v t="$_t" 'BEGIN{printf "%.3f", s+t}')"
+            fi
+        done
+        _avg="$(awk -v s="$_sum_t" -v h="$_hits" 'BEGIN{if(h>0) printf "%.2f", s/h; else print "9.99"}')"
+
+        _better="$(awk -v h="$_hits" -v bh="$_best_score" -v a="$_avg" -v ba="$_best_avg" 'BEGIN{
+            if (h > bh) print 1;
+            else if (h == bh && a+0 < ba+0) print 1;
+            else print 0;
+        }')"
+        if [ "$_better" = "1" ] && [ "$_hits" -gt 0 ]; then
+            _best_score="$_hits"
+            _best_avg="$_avg"
+            _best_opt="$_sopt"
+            _best_name="$_sname"
+        fi
+
+        if [ "$_fmt" = "cli" ]; then
+            printf "  %-30s -> %d/4 site (Ort: %s sn)\n" "$_sname" "$_hits" "$_avg"
+        else
+            _item="{\"name\":\"${_sname}\",\"hits\":${_hits},\"avg\":\"${_avg}\"}"
+            if [ "$_first" = "1" ]; then _results_json="$_item"; _first=0; else _results_json="${_results_json},${_item}"; fi
+        fi
+    }
+
+    [ "$_fmt" = "cli" ] && echo "[INFO] İnternet hattınız için çoklu platform testi yapılıyor (discord, kick, twitch, roblox)..."
+
+    _try_isp "Multisplit (Minimum Yük)" "--filter-tcp=80 --filter-l7=http --payload=http_req --lua-desync=http_hostcase:spell=hoSt --new --filter-tcp=443 --filter-l7=tls --payload=tls_client_hello --lua-desync=multisplit:pos=1,sniext+1:seqovl=1"
+    _try_isp "TTL3 Fake + Multisplit" "--filter-tcp=80 --filter-l7=http --payload=http_req --lua-desync=fake:blob=fake_default_http:ip_ttl=3:repeats=1 --new --filter-tcp=443 --filter-l7=tls --payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:ip_ttl=3:repeats=1 --lua-desync=multisplit:pos=1,sniext+1"
+    _try_isp "TTL2 Fake (Klasik)" "--filter-tcp=80 --filter-l7=http --payload=http_req --lua-desync=fake:blob=fake_default_http:ip_ttl=2:repeats=1 --new --filter-tcp=443 --filter-l7=tls --payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:ip_ttl=2:repeats=1"
+    _try_isp "TTL6 Fake + Multisplit" "--filter-tcp=80 --filter-l7=http --payload=http_req --lua-desync=http_hostcase:spell=hoSt --new --filter-tcp=443 --filter-l7=tls --payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:ip_ttl=6:repeats=1 --lua-desync=multisplit:pos=1,sniext+1"
+    _try_isp "Multidisorder + Seqovl" "--filter-tcp=80 --filter-l7=http --payload=http_req --lua-desync=http_unixeol --new --filter-tcp=443 --filter-l7=tls --payload=tls_client_hello --lua-desync=multidisorder:pos=2,sniext+1:seqovl=1"
+
+    if [ -n "$_best_opt" ]; then
+        DPI_PROFILE="custom"
+        CUSTOM_OPT="$_best_opt"
+        save_conf
+        stop_nfqws
+        start_nfqws
+        log_msg "Otomatik İSS Optimizasyonu: $_best_name (${_best_score}/4, ${_best_avg}sn) uygulandı."
+        if [ "$_fmt" = "cli" ]; then
+            echo ""
+            echo "[OK] İnternetiniz için en iyi ayar uygulandı: $_best_name (${_best_score}/4 site, ort. ${_best_avg} sn)"
+        else
+            printf '{"ok":true,"best_name":"%s","best_score":%d,"best_avg":"%s","results":[%s]}\n' \
+                "$_best_name" "$_best_score" "$_best_avg" "$_results_json"
+        fi
+    else
+        stop_nfqws
+        start_nfqws
+        if [ "$_fmt" = "cli" ]; then
+            echo "[HATA] Hiçbir strateji yanıt alamadı. DNS (DoH) ayarınızı kontrol edin."
+        else
+            printf '{"ok":false,"error":"Hiçbir strateji yanıt alamadı. DNS (DoH) ayarınızı kontrol edin.","results":[%s]}\n' "$_results_json"
+        fi
+    fi
+}
+
 lan_devices_json() {
     printf '{"ok":true,"devices":['
     _first=1
@@ -661,6 +753,7 @@ case "${1:-}" in
     health-check)   health_check_json ;;
     factory-reset)  factory_reset ;;
     auto-blockcheck) auto_blockcheck "${2:-discord.com}" "${3:-cli}" ;;
+    auto-isp)        auto_isp_optimize "${2:-cli}" ;;
     test-domain)    test_domain "${2:-}" ;;
     update)         self_update ;;
     *)

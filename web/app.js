@@ -704,6 +704,30 @@ document.getElementById('btn-auto-bc').addEventListener('click', async () => {
   }
 });
 
+document.getElementById('btn-auto-isp').addEventListener('click', async () => {
+  const box = document.getElementById('bc-result');
+  box.classList.remove('hidden');
+  box.innerHTML = '⏳ İnternet hattınız için çoklu platform testi yapılıyor (Discord, Kick, Twitch, Roblox — ~15 sn)...';
+  try {
+    const res = await apiGet({ action: 'auto_isp' });
+    const rows = (res.results || []).map(r => `
+      <div class="health-row">
+        <span>${r.hits > 0 ? '✅' : '❌'} ${r.name}</span>
+        <span style="color:var(--muted)">${r.hits}/4 Site • Ort: ${r.avg}s</span>
+      </div>
+    `).join('');
+    if (res.ok) {
+      box.innerHTML = `<div style="color:var(--accent);font-weight:700;margin-bottom:6px;">🏆 İnternetiniz İçin En İyi: ${res.best_name} (${res.best_score}/4, ${res.best_avg}s) — Uygulandı!</div>${rows}`;
+      showToast(`${res.best_name} uygulandı!`);
+      refreshStatus(true);
+    } else {
+      box.innerHTML = `<div style="color:#f87171;font-weight:700;margin-bottom:6px;">❌ ${res.error || 'Uygun strateji bulunamadı.'}</div>${rows}`;
+    }
+  } catch (e) {
+    box.innerHTML = '❌ Test sırasında bağlantı hatası oluştu.';
+  }
+});
+
 // Init
 refreshStatus(true);
 setInterval(() => { if (!document.hidden) refreshStatus(false); }, 10000);

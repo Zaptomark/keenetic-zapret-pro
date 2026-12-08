@@ -160,6 +160,10 @@ EOF
         "$ZPRO_CORE" auto-blockcheck "${_dom:-discord.com}" json
         ;;
 
+    auto_isp)
+        "$ZPRO_CORE" auto-isp json
+        ;;
+
     lan_devices)
         "$ZPRO_CORE" lan-devices
         ;;

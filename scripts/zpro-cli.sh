@@ -97,9 +97,10 @@ menu_isp() {
     echo " [6] Vodafone Net — UnixEOL + TTL4"
     echo " [7] Agresif Mod (Tüm İSS'ler İçin Sıkı DPI Çözümü)"
     echo " [8] Geçiş Modu (Bypass Geçici Kapalı)"
-    echo " [9] Otomatik Blockcheck (En İyi Parametreyi Kendisi Bulsun)"
+    echo " [9] Otomatik Blockcheck (Tek Domain İçin En İyi Ayar)"
+    echo " [10] İnternetime Göre Otomatik Bul (Çoklu Platform Testi)"
     echo " [0] Ana Menüye Dön"
-    printf "\n  Seçiminiz [0-9]: "
+    printf "\n  Seçiminiz [0-10]: "
     read -r p
     _new=""
     case "$p" in
@@ -116,6 +117,12 @@ menu_isp() {
             read -r bdom
             echo ""
             "$ZPRO_CORE" auto-blockcheck "${bdom:-discord.com}" cli
+            pause_key
+            return 0
+            ;;
+        10)
+            echo ""
+            "$ZPRO_CORE" auto-isp cli
             pause_key
             return 0
             ;;
