@@ -323,7 +323,6 @@ start_nfqws() {
     sleep 1
 
     # nfqws2'yi daemon olarak başlat
-    # Lua init dizini /opt/zapret2/lua içindedir
     _lua_args=""
     [ -f "${ZAPRET_DIR}/lua/zapret-lib.lua" ] && _lua_args="--lua-init=@${ZAPRET_DIR}/lua/zapret-lib.lua"
     [ -f "${ZAPRET_DIR}/lua/zapret-antidpi.lua" ] && _lua_args="${_lua_args} --lua-init=@${ZAPRET_DIR}/lua/zapret-antidpi.lua"
@@ -334,23 +333,30 @@ start_nfqws() {
     _rc=$?
 
     if [ "$_rc" -ne 0 ]; then
-        # Bazı zapret2 sürümlerinde --dpi-desync-fwmark yerine sadece --fwmark veya argümansız çalışır
         log_msg "nfqws2 ilk denemede hata verdi (rc=$_rc), standart parametrelerle deneniyor..."
         # shellcheck disable=SC2086
-        "$NFQWS_BIN" --daemon --qnum="$NFQ_NUM" $_lua_args $_final_opt >> "$ZPRO_LOG" 2>&1 || {
-            log_msg "HATA: nfqws2 başlatılamadı!"
-            return 1
-        }
+        "$NFQWS_BIN" --daemon --qnum="$NFQ_NUM" $_lua_args $_final_opt >> "$ZPRO_LOG" 2>&1
+        _rc=$?
+    fi
+
+    if [ "$_rc" -ne 0 ]; then
+        log_msg "HATA: nfqws2 başlatılamadı (Profil: $DPI_PROFILE)! İnternetin kesilmemesi için firewall kuralları temizleniyor."
+        clear_firewall
+        if [ "$DPI_PROFILE" = "custom" ]; then
+            log_msg "Özel NFQWS2_OPT hatalı olabilir; güvenli TT Dengeli (tt_fiber_ttl3) profiline dönülüyor..."
+            DPI_PROFILE="tt_fiber_ttl3"
+            save_conf
+            exec "$0" start
+        fi
+        return 1
     fi
 
     apply_firewall
-    [ -x "${ZPRO_DIR}/scripts/zpro-plugins.sh" ] && "${ZPRO_DIR}/scripts/zpro-plugins.sh" start >/dev/null 2>&1 || true
     log_msg "nfqws2 ve firewall kuralları başlatıldı (Profil: $DPI_PROFILE, QUIC: $QUIC_MODE, Filtre: $FILTER_MODE)."
 }
 
 stop_nfqws() {
     clear_firewall
-    [ -x "${ZPRO_DIR}/scripts/zpro-plugins.sh" ] && "${ZPRO_DIR}/scripts/zpro-plugins.sh" stop >/dev/null 2>&1 || true
     killall nfqws2 2>/dev/null || true
     log_msg "nfqws2 ve ZPro firewall kuralları durduruldu."
 }
@@ -736,25 +742,46 @@ self_update() {
     echo "[INFO] GitHub üzerinden güncelleme alınıyor (${ZPRO_REPO})..."
     log_msg "GitHub üzerinden güncelleme kontrol ediliyor (${ZPRO_REPO})..."
     _cb="$(date +%s 2>/dev/null || echo 1)"
+    _stage="/opt/tmp/zpro_upd_${_cb}"
+    mkdir -p "$_stage" || return 1
+
+    # 1. Tüm dosyaları önce geçici alana indir ve doğrula (mevcut internet/servis kesilmez)
     for f in scripts/zpro-core.sh scripts/zpro-cli.sh scripts/zpro-plugins.sh scripts/zpro-healthy.sh scripts/000-zpro.sh lists/streaming-cdn.txt lists/exclude-default.txt web/index.html web/style.css web/app.js web/cgi-bin/api.cgi; do
         printf "  -> %s ... " "$f"
-        if curl -fsSL "${RAW_BASE}/${f}?_=${_cb}" -o "${ZPRO_DIR}/${f}.new" && mv "${ZPRO_DIR}/${f}.new" "${ZPRO_DIR}/${f}"; then
+        mkdir -p "${_stage}/$(dirname "$f")"
+        if curl -fsSL "${RAW_BASE}/${f}?_=${_cb}" -o "${_stage}/${f}" && [ -s "${_stage}/${f}" ]; then
+            case "$f" in
+                *.sh|*.cgi)
+                    if ! sh -n "${_stage}/${f}" 2>/dev/null; then
+                        echo "SÖZDİZİMİ HATASI"
+                        rm -rf "$_stage"
+                        log_msg "Güncelleme iptal: $f sözdizimi doğrulamasından geçemedi."
+                        return 1
+                    fi
+                    ;;
+            esac
             echo "OK"
         else
             echo "HATA"
-            echo "  [SEBEP] GitHub'a erişilemedi veya dosya bulunamadı ($f). İnternet/DNS bağlantınızı ve reponun Public olduğunu kontrol edin."
-            rm -f "${ZPRO_DIR}/${f}.new"
-            log_msg "Güncelleme hatası: $f indirilemedi."
+            echo "  [SEBEP] GitHub'a erişilemedi veya dosya bulunamadı ($f). Mevcut ayarlarınız korundu."
+            rm -rf "$_stage"
+            log_msg "Güncelleme hatası: $f indirilemedi; mevcut kurulum korundu."
             return 1
         fi
     done
+
+    # 2. Doğrulanan dosyaları atomik olarak yerleştir ve yalnızca nfqws2'yi yeniden başlat
+    for f in scripts/zpro-core.sh scripts/zpro-cli.sh scripts/zpro-plugins.sh scripts/zpro-healthy.sh scripts/000-zpro.sh lists/streaming-cdn.txt lists/exclude-default.txt web/index.html web/style.css web/app.js web/cgi-bin/api.cgi; do
+        mv -f "${_stage}/${f}" "${ZPRO_DIR}/${f}"
+    done
+    rm -rf "$_stage"
+
     chmod +x "${ZPRO_DIR}/scripts/"*.sh "${ZPRO_DIR}/web/cgi-bin/api.cgi"
     cp -f "${ZPRO_DIR}/scripts/000-zpro.sh" /opt/etc/ndm/netfilter.d/000-zpro.sh
     chmod +x /opt/etc/ndm/netfilter.d/000-zpro.sh
-    log_msg "Güncelleme başarıyla tamamlandı!"
-    echo "[OK] Dosyalar güncellendi, servis yeniden başlatılıyor..."
-    stop_nfqws
-    start_nfqws
+    log_msg "Güncelleme doğrulandı ve tamamlandı!"
+    echo "[OK] Dosyalar doğrulandı, Zapret2 motoru yeniden başlatılıyor..."
+    "${ZPRO_DIR}/scripts/zpro-core.sh" restart
     echo "[OK] Güncelleme tamamlandı!"
 }
 

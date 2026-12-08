@@ -126,7 +126,12 @@ EOF
         touch "$_file" 2>/dev/null
         if ! grep -qxF "$_item" "$_file" 2>/dev/null; then
             echo "$_item" >> "$_file"
-            "$ZPRO_CORE" restart >/dev/null 2>&1
+            [ -f "$ZPRO_CONF" ] && . "$ZPRO_CONF"
+            if [ "$_type" = "clients" ] && [ "${SCOPE_MODE:-global}" = "smart" ]; then
+                "$ZPRO_CORE" apply-firewall >/dev/null 2>&1
+            elif [ "$_type" != "clients" ] && [ "${FILTER_MODE:-none}" != "none" ]; then
+                "$ZPRO_CORE" restart >/dev/null 2>&1
+            fi
         fi
         echo '{"ok":true}'
         ;;
@@ -140,7 +145,12 @@ EOF
             exit 0
         fi
         grep -vxF "$_item" "$_file" > "${_file}.tmp" 2>/dev/null && mv "${_file}.tmp" "$_file"
-        "$ZPRO_CORE" restart >/dev/null 2>&1
+        [ -f "$ZPRO_CONF" ] && . "$ZPRO_CONF"
+        if [ "$_type" = "clients" ] && [ "${SCOPE_MODE:-global}" = "smart" ]; then
+            "$ZPRO_CORE" apply-firewall >/dev/null 2>&1
+        elif [ "$_type" != "clients" ] && [ "${FILTER_MODE:-none}" != "none" ]; then
+            "$ZPRO_CORE" restart >/dev/null 2>&1
+        fi
         echo '{"ok":true}'
         ;;
 
