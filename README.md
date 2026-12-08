@@ -12,6 +12,11 @@
 
 Keenetic modemler için hazırlanmış; **tek komutla kurulan**, bilgisayara ekstra program yüklemenize gerek bırakmayan, modem içinden çalışan modern **Web Kontrol Paneli** ve **PuTTY Terminal Menüsü (`zpro`)** sunan ağ yönetim aracıdır.
 
+### Hızlı Kurulum Komutu (PuTTY — `exec sh` sonrası)
+```sh
+curl -sL https://raw.githubusercontent.com/Zaptomark/keenetic-zapret-pro/main/install.sh | sh
+```
+
 ---
 
 ## Kurulum Özeti (4 Basit Adım)
