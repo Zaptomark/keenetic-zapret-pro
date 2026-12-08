@@ -455,7 +455,7 @@ show_menu() {
     echo "   [11] Zapret Pro'yu Sistemden Kaldır"
     echo "   [0] Çıkış"
     printf "${GRAY}------------------------------------------------------------${NC}\n"
-    printf "  Seçiminiz [0-11] ${GRAY}(Yenilemek için Enter)${NC}: "
+    printf "  Seçiminiz [0-11]: "
 }
 
 while true; do
