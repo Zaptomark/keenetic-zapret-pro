@@ -2,7 +2,7 @@
 
 [![Platform](https://img.shields.io/badge/Platform-Keenetic%20OS-1f6feb?style=for-the-badge)](https://keenetic.com.tr)
 [![Entware](https://img.shields.io/badge/Environment-Entware%20%2F%20OPKG-orange?style=for-the-badge)](docs/opkg_kurulumu.md)
-[![Engine](https://img.shields.io/badge/Engine-Zapret2%20(nfqws2)-10b981?style=for-the-badge)](https://github.com/bol-van/zapret2)
+![Engine](https://img.shields.io/badge/Engine-Zapret2%20(nfqws2)-10b981?style=for-the-badge)
 [![Interface](https://img.shields.io/badge/UI-Web%20Panel%20%2B%20CLI-06b6d4?style=for-the-badge)](#görsel-tur)
 <br>
 [![OPKG Kılavuzu](https://img.shields.io/badge/Kılavuz-OPKG%20Kurulumu-success?style=for-the-badge)](docs/opkg_kurulumu.md)
@@ -136,7 +136,6 @@ flowchart LR
 - [Adım Adım OPKG (Entware) Kurulum Rehberi (Türkçe)](docs/opkg_kurulumu.md)
 - [Keenetic Resmi Destek — OPKG / Entware Kurulumu](https://help.keenetic.com/hc/tr/articles/360021214160-Entware)
 - [Keenetic Resmi Destek — DNS-over-HTTPS (DoH) ve DNS-over-TLS (DoT)](https://help.keenetic.com/hc/tr/articles/360007687159-DNS-over-HTTPS-ve-DNS-over-TLS)
-- [Zapret2 Resmi Çekirdek Deposu (bol-van/zapret2)](https://github.com/bol-van/zapret2)
 
 ---
 
