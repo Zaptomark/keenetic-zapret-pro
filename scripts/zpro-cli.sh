@@ -402,6 +402,14 @@ show_menu() {
         . "${ZPRO_DIR}/config/healthy.conf" 2>/dev/null || true
         [ "${HEALTHY_ENABLED:-0}" = "1" ] && _hlt_lbl="${GREEN}Aktif (Watchdog)${NC}"
     fi
+    _dpct="$(df -m /opt 2>/dev/null | awk 'NR==2{print $5}' | tr -d '%')"
+    _temp="-"
+    for tz in /sys/class/thermal/thermal_zone*/temp; do
+        if [ -r "$tz" ]; then
+            _rt="$(cat "$tz" 2>/dev/null | tr -cd '0-9')"
+            [ -n "$_rt" ] && [ "$_rt" -gt 1000 ] 2>/dev/null && { _temp="$((_rt / 1000))°C"; break; }
+        fi
+    done
 
     printf "${CYAN}${BOLD}"
     echo "============================================================"
@@ -409,7 +417,7 @@ show_menu() {
     echo "============================================================"
     printf "${NC}"
     printf "  Motor Durumu : %b  |  WAN: ${CYAN}%s${NC}\n" "$_st" "${_wan_if:-eth3}"
-    printf "  Modem Yükü   : ${YELLOW}CPU %s${NC}  |  RAM: ${CYAN}%s/%s MB (%%%s)${NC}\n" "$_load1" "$_mused" "$_mtot" "$_mpct"
+    printf "  Modem Yükü   : ${YELLOW}CPU %s${NC} | RAM: ${CYAN}%s/%sMB (%%%s)${NC} | Disk: ${CYAN}%%%s${NC} | Isı: %s\n" "$_load1" "$_mused" "$_mtot" "$_mpct" "${_dpct:-0}" "$_temp"
     printf "  DPI Profili  : ${YELLOW}%s${NC}\n" "$(pretty_profile "${DPI_PROFILE:-tt_fiber_ttl3}")"
     printf "  Filtreleme   : ${CYAN}%s${NC} (%s)\n" "$(pretty_filter "${FILTER_MODE:-none}")" "$_scope_lbl"
     printf "  Protokol/DNS : ${CYAN}%s${NC}  |  DNS: ${GREEN}%s${NC}\n" "$(pretty_quic "${QUIC_MODE:-tcp_force}")" "$_dns_lbl"
@@ -424,7 +432,7 @@ show_menu() {
     echo ""
     printf "  ${BOLD}Servis & Tanılama${NC}\n"
     echo "   [6] Servisi Yönet (Yeniden Başlat / Başlat / Durdur)"
-    echo "   [7] Bağlantı & 5'li Sağlık Testi Yap"
+    echo "   [7] Bağlantı & 7'li Sağlık Testi Yap"
     echo "   [8] Sistem Kayıtlarını (Log) Görüntüle"
     echo ""
     printf "  ${BOLD}Sistem${NC}\n"
