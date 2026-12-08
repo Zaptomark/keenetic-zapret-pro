@@ -725,9 +725,10 @@ self_update() {
 
     echo "[INFO] GitHub üzerinden güncelleme alınıyor (${ZPRO_REPO})..."
     log_msg "GitHub üzerinden güncelleme kontrol ediliyor (${ZPRO_REPO})..."
+    _cb="$(date +%s 2>/dev/null || echo 1)"
     for f in scripts/zpro-core.sh scripts/zpro-cli.sh scripts/zpro-plugins.sh scripts/zpro-healthy.sh scripts/000-zpro.sh lists/streaming-cdn.txt lists/exclude-default.txt web/index.html web/style.css web/app.js web/cgi-bin/api.cgi; do
         printf "  -> %s ... " "$f"
-        if curl -fsSL "${RAW_BASE}/${f}" -o "${ZPRO_DIR}/${f}.new" && mv "${ZPRO_DIR}/${f}.new" "${ZPRO_DIR}/${f}"; then
+        if curl -fsSL "${RAW_BASE}/${f}?_=${_cb}" -o "${ZPRO_DIR}/${f}.new" && mv "${ZPRO_DIR}/${f}.new" "${ZPRO_DIR}/${f}"; then
             echo "OK"
         else
             echo "HATA"
