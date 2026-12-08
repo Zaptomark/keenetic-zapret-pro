@@ -14,13 +14,7 @@ Keenetic router/modemler için **Zapret2 (`nfqws2`)** tabanlı; düşük işlemc
 ### 1. Web Arayüzü — Optimizasyon, İSS Profilleri & Tema Paletleri
 <img src="docs/images/webui.jpg" width="840" alt="Web Arayüzü Optimizasyon">
 
-### 2. Healthy — Modem Sağlığı, Donanım İstatistikleri & Watchdog
-<img src="docs/images/healthy.jpg" width="840" alt="Healthy Modülü">
-
-### 3. Bağlantı & 7'li Sistem Check-Up (DoH Destekli)
-<img src="docs/images/checkup.jpg" width="840" alt="Bağlantı ve Sağlık Testi">
-
-### 4. PuTTY Terminal Menüsü (`zpro`)
+### 2. PuTTY Terminal Menüsü (`zpro`)
 <img src="docs/images/cli.png" width="620" alt="PuTTY zpro Menüsü">
 
 ---
