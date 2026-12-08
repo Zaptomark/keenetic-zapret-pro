@@ -385,13 +385,13 @@ async function loadLogs() {
 }
 document.getElementById('btn-refresh-logs').addEventListener('click', loadLogs);
 
-// Theme Customizer (Full 2-tone palette)
+// Theme & Dark/Light Mode Customizer
 const THEMES = {
-  emerald: { accent: '#10b981', a2: '#06b6d4', soft: 'rgba(16,185,129,0.14)', border: 'rgba(16,185,129,0.45)', glow: 'rgba(16,185,129,0.35)', btnText: '#022c22' },
-  cyan:    { accent: '#06b6d4', a2: '#3b82f6', soft: 'rgba(6,182,212,0.14)',  border: 'rgba(6,182,212,0.45)',  glow: 'rgba(6,182,212,0.35)',  btnText: '#082f49' },
-  violet:  { accent: '#8b5cf6', a2: '#ec4899', soft: 'rgba(139,92,246,0.16)', border: 'rgba(139,92,246,0.50)', glow: 'rgba(139,92,246,0.38)', btnText: '#ffffff' },
-  rose:    { accent: '#f43f5e', a2: '#f97316', soft: 'rgba(244,63,94,0.15)',  border: 'rgba(244,63,94,0.48)',  glow: 'rgba(244,63,94,0.35)',  btnText: '#ffffff' },
-  amber:   { accent: '#f59e0b', a2: '#eab308', soft: 'rgba(245,158,11,0.15)', border: 'rgba(245,158,11,0.48)', glow: 'rgba(245,158,11,0.35)', btnText: '#271a00' }
+  emerald: { accent: '#10b981', a2: '#06b6d4', soft: 'rgba(16,185,129,0.16)', border: 'rgba(16,185,129,0.55)', glow: 'rgba(16,185,129,0.35)', btnText: '#022c22' },
+  ocean:   { accent: '#3b82f6', a2: '#6366f1', soft: 'rgba(59,130,246,0.16)', border: 'rgba(59,130,246,0.55)', glow: 'rgba(59,130,246,0.35)', btnText: '#ffffff' },
+  violet:  { accent: '#8b5cf6', a2: '#ec4899', soft: 'rgba(139,92,246,0.16)', border: 'rgba(139,92,246,0.55)', glow: 'rgba(139,92,246,0.38)', btnText: '#ffffff' },
+  crimson: { accent: '#f43f5e', a2: '#f97316', soft: 'rgba(244,63,94,0.16)',  border: 'rgba(244,63,94,0.55)',  glow: 'rgba(244,63,94,0.35)',  btnText: '#ffffff' },
+  amber:   { accent: '#f59e0b', a2: '#eab308', soft: 'rgba(245,158,11,0.16)', border: 'rgba(245,158,11,0.55)', glow: 'rgba(245,158,11,0.35)', btnText: '#271a00' }
 };
 
 function applyTheme(name) {
@@ -407,9 +407,23 @@ function applyTheme(name) {
   localStorage.setItem('zpro_theme', name);
 }
 
+function applyMode(mode) {
+  const isLight = mode === 'light';
+  document.documentElement.setAttribute('data-mode', isLight ? 'light' : 'dark');
+  const btn = document.getElementById('btn-mode-toggle');
+  if (btn) btn.textContent = isLight ? '🌙 Koyu' : '☀️ Açık';
+  localStorage.setItem('zpro_mode', isLight ? 'light' : 'dark');
+}
+
+document.getElementById('btn-mode-toggle').addEventListener('click', () => {
+  const cur = localStorage.getItem('zpro_mode') || 'dark';
+  applyMode(cur === 'dark' ? 'light' : 'dark');
+});
+
 document.querySelectorAll('.tdot').forEach(d => {
   d.addEventListener('click', () => applyTheme(d.dataset.theme));
 });
+applyMode(localStorage.getItem('zpro_mode') || 'dark');
 applyTheme(localStorage.getItem('zpro_theme') || 'emerald');
 
 // ISP Quick Chips
