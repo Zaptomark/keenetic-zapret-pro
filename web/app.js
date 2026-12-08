@@ -704,7 +704,7 @@ function startHealthyLoop() {
   healthyTimer = setInterval(() => {
     const tab = document.getElementById('tab-healthy');
     if (tab && tab.classList.contains('active') && healthyLive && !document.hidden) loadHealthy();
-  }, 4000);
+  }, 2000);
 }
 
 function stopHealthyLoop() {

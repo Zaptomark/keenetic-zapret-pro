@@ -455,24 +455,12 @@ show_menu() {
     echo "   [11] Zapret Pro'yu Sistemden Kaldır"
     echo "   [0] Çıkış"
     printf "${GRAY}------------------------------------------------------------${NC}\n"
-    printf "  Seçiminiz [0-11] ${GRAY}(Canlı yenilenir)${GRAY}: ${NC}"
+    printf "  Seçiminiz [0-11] ${GRAY}(Yenilemek için Enter)${NC}: "
 }
 
 while true; do
     show_menu
-    choice=""
-    _t0="$(date +%s 2>/dev/null || echo 0)"
-    read -r -t 3 choice 2>/dev/null
-    _rc=$?
-    _t1="$(date +%s 2>/dev/null || echo 0)"
-    if [ "$_rc" -ne 0 ] && [ -z "$choice" ]; then
-        # Zaman aşımıysa (en az 2 sn beklediyse) canlı yenile; aksi halde normal read
-        if [ $((_t1 - _t0)) -ge 2 ]; then
-            continue
-        else
-            read -r choice
-        fi
-    fi
+    read -r choice
     [ -z "$choice" ] && continue
     case "$choice" in
         1) menu_isp ;;
