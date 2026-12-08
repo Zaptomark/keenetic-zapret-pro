@@ -506,7 +506,54 @@ document.getElementById('btn-dns-purge').addEventListener('click', async () => {
   loadDnsStatus();
 });
 
-// Healthy Router Monitor
+// Healthy Router Monitor + Live SVG Gauges & Charts
+let healthyTimer = null;
+let healthyLive = true;
+let prevWanSample = null;
+const histRx = [];
+const histTx = [];
+const histCpu = [];
+
+function fmtBytes(mbStr) {
+  const mb = parseFloat(mbStr) || 0;
+  return mb >= 1024 ? `${(mb / 1024).toFixed(2)} GB` : `${mb.toFixed(1)} MB`;
+}
+
+function setRing(id, pct) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const clamped = Math.max(0, Math.min(100, pct));
+  el.style.strokeDashoffset = (314 - (314 * clamped) / 100).toFixed(1);
+}
+
+function renderSpark(svgId, seriesA, seriesB = null) {
+  const svg = document.getElementById(svgId);
+  if (!svg || seriesA.length < 1) return;
+  const w = 400, h = 100, pad = 6;
+  const all = seriesB ? [...seriesA, ...seriesB] : [...seriesA];
+  const maxVal = Math.max(1, ...all);
+
+  const makePts = (arr) => {
+    if (arr.length === 1) return `0,${h - pad} ${w},${h - pad - ((arr[0] / maxVal) * (h - pad * 2))}`;
+    return arr.map((v, i) => {
+      const x = (i / (arr.length - 1)) * w;
+      const y = h - pad - ((v / maxVal) * (h - pad * 2));
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(' ');
+  };
+
+  const ptsA = makePts(seriesA);
+  let html = `<defs><linearGradient id="${svgId}-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--accent)" stop-opacity="0.38"/><stop offset="100%" stop-color="var(--accent)" stop-opacity="0.02"/></linearGradient></defs>`;
+  html += `<polygon points="0,${h} ${ptsA} ${w},${h}" fill="url(#${svgId}-g)" />`;
+  html += `<polyline fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" points="${ptsA}" />`;
+
+  if (seriesB && seriesB.length) {
+    const ptsB = makePts(seriesB);
+    html += `<polyline fill="none" stroke="var(--accent-2)" stroke-width="2" stroke-dasharray="4 3" stroke-linejoin="round" points="${ptsB}" />`;
+  }
+  svg.innerHTML = html;
+}
+
 async function loadHealthy() {
   try {
     const h = await apiGet({ action: 'healthy_status' });
@@ -515,32 +562,60 @@ async function loadHealthy() {
     if (!h.enabled) {
       setup.classList.remove('hidden');
       dash.classList.add('hidden');
+      stopHealthyLoop();
       return;
     }
     setup.classList.add('hidden');
     dash.classList.remove('hidden');
 
+    const cores = h.cpu.cores || 1;
+    const cpuPct = Math.min(100, Math.round((parseFloat(h.cpu.load1 || 0) / cores) * 100));
+    setRing('g-cpu-ring', cpuPct);
+    document.getElementById('g-cpu-pct').textContent = `${cpuPct}%`;
     document.getElementById('h-cpu-load').textContent = `${h.cpu.load1} / ${h.cpu.load5} / ${h.cpu.load15}`;
-    document.getElementById('h-cpu-sub').textContent = `${h.cpu.cores} Çekirdek • 1d / 5d / 15d Yük`;
+    document.getElementById('h-cpu-sub').textContent = `${cores} Çekirdek • 1d / 5d / 15d`;
 
     const mPct = h.memory.total_mb ? Math.min(100, Math.round((h.memory.used_mb / h.memory.total_mb) * 100)) : 0;
-    document.getElementById('h-mem').textContent = `${h.memory.used_mb} / ${h.memory.total_mb} MB (%${mPct})`;
-    document.getElementById('h-mem-bar').style.width = `${mPct}%`;
+    setRing('g-mem-ring', mPct);
+    document.getElementById('g-mem-pct').textContent = `${mPct}%`;
+    document.getElementById('h-mem').textContent = `${h.memory.used_mb} / ${h.memory.total_mb} MB`;
     document.getElementById('h-mem-sub').textContent = `Boş: ${h.memory.free_mb} MB • Önbellek: ${h.memory.cached_mb} MB`;
 
-    document.getElementById('h-disk').textContent = `${h.disk.used_mb} / ${h.disk.total_mb} MB (%${h.disk.pct})`;
-    document.getElementById('h-disk-bar').style.width = `${Math.min(100, h.disk.pct)}%`;
+    const dPct = Math.min(100, h.disk.pct || 0);
+    setRing('g-disk-ring', dPct);
+    document.getElementById('g-disk-pct').textContent = `${dPct}%`;
+    document.getElementById('h-disk').textContent = `${h.disk.used_mb} / ${h.disk.total_mb} MB`;
     document.getElementById('h-disk-sub').textContent = `Boş Alan: ${h.disk.free_mb} MB`;
+
+    // Live WAN speed Mbps delta
+    const nowMs = Date.now();
+    const rxB = Number(h.network.rx_bytes || 0);
+    const txB = Number(h.network.tx_bytes || 0);
+    let rxMbps = 0, txMbps = 0;
+    if (prevWanSample && rxB >= prevWanSample.rx && txB >= prevWanSample.tx) {
+      const dt = Math.max(0.5, (nowMs - prevWanSample.ts) / 1000);
+      rxMbps = ((rxB - prevWanSample.rx) * 8) / (dt * 1000000);
+      txMbps = ((txB - prevWanSample.tx) * 8) / (dt * 1000000);
+    }
+    prevWanSample = { rx: rxB, tx: txB, ts: nowMs };
+
+    histRx.push(rxMbps); if (histRx.length > 24) histRx.shift();
+    histTx.push(txMbps); if (histTx.length > 24) histTx.shift();
+    histCpu.push(cpuPct); if (histCpu.length > 24) histCpu.shift();
+
+    document.getElementById('h-speed-live').textContent = `↓ ${rxMbps.toFixed(2)} Mbps • ↑ ${txMbps.toFixed(2)} Mbps`;
+    document.getElementById('h-wan-total').textContent = `↓ ${fmtBytes(h.network.rx_mb)} / ↑ ${fmtBytes(h.network.tx_mb)}`;
+    renderSpark('chart-wan', histRx, histTx);
+
+    document.getElementById('h-ct-live').textContent = `${h.network.conntrack_cur} / ${h.network.conntrack_max} Oturum`;
+    renderSpark('chart-cpu', histCpu);
 
     document.getElementById('h-temp').textContent = h.temp || 'Desteklenmiyor';
     document.getElementById('h-uptime').textContent = `Açık Kalma: ${h.uptime}`;
 
-    document.getElementById('h-wan-traf').textContent = `↓ ${h.network.rx_mb} MB / ↑ ${h.network.tx_mb} MB`;
-    document.getElementById('h-wan-err').textContent = `WAN: ${h.network.wan} • Hata: ${h.network.rx_err}/${h.network.tx_err}`;
-
-    document.getElementById('h-ct').textContent = `${h.network.conntrack_cur} / ${h.network.conntrack_max}`;
     if (h.ping) {
       document.getElementById('h-ping').textContent = `${h.ping.cloudflare}`;
+      document.getElementById('h-ping-badge').textContent = `Ping: ${h.ping.cloudflare}`;
       document.getElementById('h-ping-sub').textContent = `1.1.1.1: ${h.ping.cloudflare} • 8.8.8.8: ${h.ping.google}`;
     }
     if (h.system) {
@@ -551,10 +626,31 @@ async function loadHealthy() {
     document.getElementById('h-svc-nfq').textContent = h.services.nfqws2 ? 'Çalışıyor' : 'Durdu';
     document.getElementById('h-svc-web').textContent = h.services.lighttpd ? 'Çalışıyor' : 'Durdu';
     document.getElementById('h-svc-dns').textContent = h.services.dns_proxy ? 'Aktif' : 'Kapalı';
+
+    startHealthyLoop();
   } catch (e) {
     console.error(e);
   }
 }
+
+function startHealthyLoop() {
+  if (healthyTimer || !healthyLive) return;
+  healthyTimer = setInterval(() => {
+    const tab = document.getElementById('tab-healthy');
+    if (tab && tab.classList.contains('active') && healthyLive) loadHealthy();
+  }, 3000);
+}
+
+function stopHealthyLoop() {
+  if (healthyTimer) { clearInterval(healthyTimer); healthyTimer = null; }
+}
+
+document.getElementById('btn-healthy-live').addEventListener('click', () => {
+  healthyLive = !healthyLive;
+  document.getElementById('btn-healthy-live').textContent = healthyLive ? '⏸ Duraklat' : '▶ Canlı';
+  document.getElementById('h-live-badge').textContent = healthyLive ? 'Canlı (3sn)' : 'Duraklatıldı';
+  if (healthyLive) loadHealthy(); else stopHealthyLoop();
+});
 
 document.getElementById('btn-healthy-install').addEventListener('click', async () => {
   showToast('Healthy modülü kuruluyor...');

@@ -118,12 +118,14 @@ metrics_json() {
         fi
     done
 
-    # WAN RX/TX
+    # WAN RX/TX (raw bytes + MB)
     _wan="$(get_wan_if)"
-    _rx_mb="0" _tx_mb="0" _rx_err="0" _tx_err="0"
+    _rx_b="0" _tx_b="0" _rx_mb="0" _tx_mb="0" _rx_err="0" _tx_err="0"
     if [ -r "/sys/class/net/${_wan}/statistics/rx_bytes" ]; then
-        _rx_mb="$(awk '{printf "%.2f", $1/1048576}' "/sys/class/net/${_wan}/statistics/rx_bytes" 2>/dev/null || echo 0)"
-        _tx_mb="$(awk '{printf "%.2f", $1/1048576}' "/sys/class/net/${_wan}/statistics/tx_bytes" 2>/dev/null || echo 0)"
+        _rx_b="$(cat "/sys/class/net/${_wan}/statistics/rx_bytes" 2>/dev/null || echo 0)"
+        _tx_b="$(cat "/sys/class/net/${_wan}/statistics/tx_bytes" 2>/dev/null || echo 0)"
+        _rx_mb="$(awk -v b="$_rx_b" 'BEGIN{printf "%.2f", b/1048576}')"
+        _tx_mb="$(awk -v b="$_tx_b" 'BEGIN{printf "%.2f", b/1048576}')"
         _rx_err="$(cat "/sys/class/net/${_wan}/statistics/rx_errors" 2>/dev/null || echo 0)"
         _tx_err="$(cat "/sys/class/net/${_wan}/statistics/tx_errors" 2>/dev/null || echo 0)"
     fi
@@ -182,6 +184,8 @@ metrics_json() {
   "temp": "${_temp}",
   "network": {
     "wan": "${_wan}",
+    "rx_bytes": ${_rx_b:-0},
+    "tx_bytes": ${_tx_b:-0},
     "rx_mb": "${_rx_mb}",
     "tx_mb": "${_tx_mb}",
     "rx_err": ${_rx_err:-0},

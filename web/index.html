@@ -431,43 +431,76 @@
           <div class="card-header">
             <h2>Canlı Modem Sağlığı &amp; Donanım İstatistikleri</h2>
             <div class="toolbar-right">
+              <span class="badge" id="h-live-badge">Canlı (3sn)</span>
+              <button class="btn btn-icon" id="btn-healthy-live">⏸ Duraklat</button>
               <button class="btn btn-icon" id="btn-healthy-refresh">Yenile</button>
               <button class="btn btn-danger-soft" id="btn-healthy-remove">Modülü Kaldır</button>
             </div>
           </div>
 
-          <div class="healthy-grid">
-            <div class="h-box">
-              <div class="h-lbl">CPU &amp; Yük Ortalaması</div>
-              <div class="h-val" id="h-cpu-load">-</div>
+          <!-- 3 Canlı Halka Gösterge (Donut Gauges) -->
+          <div class="gauges-row">
+            <div class="gauge-card">
+              <svg class="gauge-svg" viewBox="0 0 120 120">
+                <circle class="g-bg" cx="60" cy="60" r="50"/>
+                <circle class="g-fill" id="g-cpu-ring" cx="60" cy="60" r="50" stroke-dasharray="314" stroke-dashoffset="314"/>
+              </svg>
+              <div class="gauge-center"><span id="g-cpu-pct">0%</span><small>CPU</small></div>
+              <div class="gauge-meta" id="h-cpu-load">-</div>
               <div class="h-sub" id="h-cpu-sub">-</div>
             </div>
-            <div class="h-box">
-              <div class="h-lbl">Bellek (RAM &amp; Önbellek)</div>
-              <div class="h-val" id="h-mem">-</div>
-              <div class="progress-track"><div class="progress-fill" id="h-mem-bar" style="width:0%"></div></div>
+
+            <div class="gauge-card">
+              <svg class="gauge-svg" viewBox="0 0 120 120">
+                <circle class="g-bg" cx="60" cy="60" r="50"/>
+                <circle class="g-fill" id="g-mem-ring" cx="60" cy="60" r="50" stroke-dasharray="314" stroke-dashoffset="314"/>
+              </svg>
+              <div class="gauge-center"><span id="g-mem-pct">0%</span><small>RAM</small></div>
+              <div class="gauge-meta" id="h-mem">-</div>
               <div class="h-sub" id="h-mem-sub">-</div>
             </div>
-            <div class="h-box">
-              <div class="h-lbl">Depolama (/opt)</div>
-              <div class="h-val" id="h-disk">-</div>
-              <div class="progress-track"><div class="progress-fill" id="h-disk-bar" style="width:0%"></div></div>
+
+            <div class="gauge-card">
+              <svg class="gauge-svg" viewBox="0 0 120 120">
+                <circle class="g-bg" cx="60" cy="60" r="50"/>
+                <circle class="g-fill" id="g-disk-ring" cx="60" cy="60" r="50" stroke-dasharray="314" stroke-dashoffset="314"/>
+              </svg>
+              <div class="gauge-center"><span id="g-disk-pct">0%</span><small>DISK</small></div>
+              <div class="gauge-meta" id="h-disk">-</div>
               <div class="h-sub" id="h-disk-sub">-</div>
             </div>
+          </div>
+
+          <!-- 2 Canlı Akan Grafik -->
+          <div class="charts-row">
+            <div class="chart-card">
+              <div class="chart-head">
+                <div>
+                  <div class="h-lbl">Canlı WAN Hızı</div>
+                  <div class="chart-val" id="h-speed-live">↓ 0.00 Mbps &bull; ↑ 0.00 Mbps</div>
+                </div>
+                <span class="pc-tag" id="h-wan-total">-</span>
+              </div>
+              <svg class="spark-svg" id="chart-wan" viewBox="0 0 400 100" preserveAspectRatio="none"></svg>
+            </div>
+
+            <div class="chart-card">
+              <div class="chart-head">
+                <div>
+                  <div class="h-lbl">Canlı CPU Yükü &amp; Oturumlar</div>
+                  <div class="chart-val" id="h-ct-live">0 / 0 Oturum</div>
+                </div>
+                <span class="pc-tag" id="h-ping-badge">Ping: -</span>
+              </div>
+              <svg class="spark-svg" id="chart-cpu" viewBox="0 0 400 100" preserveAspectRatio="none"></svg>
+            </div>
+          </div>
+
+          <div class="healthy-grid" style="margin-top:14px;">
             <div class="h-box">
               <div class="h-lbl">Sıcaklık &amp; Çalışma Süresi</div>
               <div class="h-val" id="h-temp">-</div>
               <div class="h-sub" id="h-uptime">-</div>
-            </div>
-            <div class="h-box">
-              <div class="h-lbl">WAN Trafik Toplamı</div>
-              <div class="h-val" id="h-wan-traf">-</div>
-              <div class="h-sub" id="h-wan-err">-</div>
-            </div>
-            <div class="h-box">
-              <div class="h-lbl">Bağlantı Tablosu (Conntrack)</div>
-              <div class="h-val" id="h-ct">-</div>
-              <div class="h-sub">Aktif / Maksimum Oturum</div>
             </div>
             <div class="h-box">
               <div class="h-lbl">Anlık Gecikme (Ping)</div>

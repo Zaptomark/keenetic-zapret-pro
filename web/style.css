@@ -350,9 +350,32 @@ body {
 .pc-desc { font-size: 0.79rem; color: var(--muted); flex: 1; }
 .pc-btn { align-self: flex-start; padding: 6px 12px; font-size: 0.8rem; }
 
-/* Healthy Grid */
-.healthy-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+/* Healthy Grid, Gauges & Live Charts */
+.healthy-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
 .h-box { padding: 15px; border-radius: 12px; background: var(--card-item-bg); border: 1px solid var(--glass-border); }
 .h-lbl { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
-.h-val { font-size: 1.2rem; font-weight: 700; margin: 5px 0 4px; color: var(--accent); }
+.h-val { font-size: 1.15rem; font-weight: 700; margin: 5px 0 4px; color: var(--accent); }
 .h-sub { font-size: 0.78rem; color: var(--muted); }
+
+.gauges-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 16px; }
+.gauge-card {
+  position: relative; display: flex; flex-direction: column; align-items: center; text-align: center;
+  padding: 16px; border-radius: 14px; background: var(--card-item-bg); border: 1px solid var(--glass-border);
+}
+.gauge-svg { width: 112px; height: 112px; transform: rotate(-90deg); }
+.g-bg { fill: none; stroke: var(--glass-border); stroke-width: 10; }
+.g-fill { fill: none; stroke: var(--accent); stroke-width: 10; stroke-linecap: round; transition: stroke-dashoffset 0.6s ease; }
+.gauge-center {
+  position: absolute; top: 44px; display: flex; flex-direction: column; align-items: center; line-height: 1.1;
+}
+.gauge-center span { font-size: 1.25rem; font-weight: 800; color: var(--text); }
+.gauge-center small { font-size: 0.68rem; color: var(--muted); font-weight: 700; letter-spacing: 0.6px; margin-top: 2px; }
+.gauge-meta { font-size: 0.88rem; font-weight: 700; color: var(--accent); margin-top: 8px; }
+
+.charts-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.chart-card {
+  padding: 16px; border-radius: 14px; background: var(--card-item-bg); border: 1px solid var(--glass-border);
+}
+.chart-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.chart-val { font-size: 1rem; font-weight: 700; color: var(--accent); margin-top: 3px; }
+.spark-svg { width: 100%; height: 95px; display: block; overflow: visible; }
