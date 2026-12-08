@@ -623,9 +623,15 @@ async function loadHealthy() {
       document.getElementById('h-kernel').textContent = `Kernel: ${h.system.kernel || '-'}`;
     }
 
-    document.getElementById('h-svc-nfq').textContent = h.services.nfqws2 ? 'Çalışıyor' : 'Durdu';
-    document.getElementById('h-svc-web').textContent = h.services.lighttpd ? 'Çalışıyor' : 'Durdu';
-    document.getElementById('h-svc-dns').textContent = h.services.dns_proxy ? 'Aktif' : 'Kapalı';
+    const setSvc = (id, ok, okTxt, noTxt) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = ok ? `● ${okTxt}` : `○ ${noTxt}`;
+      el.style.color = ok ? 'var(--accent)' : '#f87171';
+    };
+    setSvc('h-svc-nfq', h.services && h.services.nfqws2, 'Aktif & Koruyor', 'Durdu');
+    setSvc('h-svc-web', h.services && h.services.lighttpd, 'Çalışıyor (:8088)', 'Kapalı');
+    setSvc('h-svc-dns', h.services && h.services.dns_proxy, 'Şifreli DoH Aktif', 'Varsayılan DNS');
 
     startHealthyLoop();
   } catch (e) {
