@@ -430,8 +430,10 @@ test_domain() {
     _clean_dom="$(printf '%s' "$_dom" | tr -cd 'a-zA-Z0-9.-')"
     [ -z "$_clean_dom" ] && { echo '{"ok":false,"error":"Geçersiz domain"}'; return 1; }
 
-    _dns_ip="$(nslookup "$_clean_dom" 2>/dev/null | awk '/Address/ && !/127\.0\.0\.1/ && !/#53/{ip=$NF} END{print ip}')"
-    _res="$(curl -sI -m 6 -w '%{http_code}|%{time_total}' -o /dev/null "https://${_clean_dom}/" 2>/dev/null || echo "000|0")"
+    _dns_ip="$(nslookup "$_clean_dom" 2>/dev/null | awk '/^Address/{for(i=1;i<=NF;i++) if($i ~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/ && $i!="127.0.0.1"){print $i; exit}}')"
+    [ -z "$_dns_ip" ] && _dns_ip="$(nslookup "$_clean_dom" 1.1.1.1 2>/dev/null | awk '/^Address/{for(i=1;i<=NF;i++) if($i ~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/ && $i!="1.1.1.1"){print $i; exit}}')"
+    _res="$(curl -4 -sI -m 5 -w '%{http_code}|%{time_total}' -o /dev/null "https://${_clean_dom}/" 2>/dev/null)"
+    [ -z "$_res" ] && _res="000|0"
     _code="${_res%%|*}"
     _time="${_res##*|}"
 
@@ -673,16 +675,18 @@ health_check_json() {
     printf '{"ok":true,"results":['
     _first=1
     for _dom in discord.com kick.com twitch.tv roblox.com pastebin.com wattpad.com youtube.com; do
-        _dip="$(nslookup "$_dom" 2>/dev/null | awk '/Address/ && !/127\.0\.0\.1/ && !/#53/{ip=$NF} END{print ip}')"
-        [ -z "$_dip" ] && _dip="$(nslookup "$_dom" 1.1.1.1 2>/dev/null | awk '/Address/ && !/1\.1\.1\.1/ && !/#53/{ip=$NF} END{print ip}')"
-        if [ -n "$_dip" ]; then
-            _res="$(curl -sI -m 4 --resolve "${_dom}:443:${_dip}" -w '%{http_code}|%{time_total}' -o /dev/null "https://${_dom}/" 2>/dev/null)"
-        else
-            _res="$(curl -sI -m 4 -w '%{http_code}|%{time_total}' -o /dev/null "https://${_dom}/" 2>/dev/null)"
+        _dip="$(nslookup "$_dom" 2>/dev/null | awk '/^Address/{for(i=1;i<=NF;i++) if($i ~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/ && $i!="127.0.0.1"){print $i; exit}}')"
+        [ -z "$_dip" ] && _dip="$(nslookup "$_dom" 1.1.1.1 2>/dev/null | awk '/^Address/{for(i=1;i<=NF;i++) if($i ~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/ && $i!="1.1.1.1"){print $i; exit}}')"
+        _res="$(curl -4 -sI -m 5 -w '%{http_code}|%{time_total}' -o /dev/null "https://${_dom}/" 2>/dev/null)"
+        if [ -z "$_res" ] || [ "${_res%%|*}" = "000" ]; then
+            if [ -n "$_dip" ]; then
+                _res="$(curl -4 -sI -m 5 --resolve "${_dom}:443:${_dip}" -w '%{http_code}|%{time_total}' -o /dev/null "https://${_dom}/" 2>/dev/null)"
+            fi
         fi
         [ -z "$_res" ] && _res="000|0"
         _code="${_res%%|*}"
         _time="${_res##*|}"
+        [ "$_code" = "000" ] && _time="0"
         _ok="false"
         if [ "$_code" != "000" ] && [ -n "$_code" ]; then
             _ok="true"
@@ -698,8 +702,8 @@ health_check_json() {
     done
     _avg="$(awk -v s="$_sum_t" -v sc="$_score" 'BEGIN{if(sc>0) printf "%.2f", s/sc; else print "0.00"}')"
     _dns_ok="false"
-    _tt_ip="$(nslookup discord.com 2>/dev/null | awk '/Address/ && !/127\.0\.0\.1/ && !/#53/{ip=$NF} END{print ip}')"
-    [ -z "$_tt_ip" ] && _tt_ip="$(nslookup discord.com 1.1.1.1 2>/dev/null | awk '/Address/ && !/1\.1\.1\.1/ && !/#53/{ip=$NF} END{print ip}')"
+    _tt_ip="$(nslookup discord.com 2>/dev/null | awk '/^Address/{for(i=1;i<=NF;i++) if($i ~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/ && $i!="127.0.0.1"){print $i; exit}}')"
+    [ -z "$_tt_ip" ] && _tt_ip="$(nslookup discord.com 1.1.1.1 2>/dev/null | awk '/^Address/{for(i=1;i<=NF;i++) if($i ~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/ && $i!="1.1.1.1"){print $i; exit}}')"
     [ -n "$_tt_ip" ] && _dns_ok="true"
     printf '],"score":%d,"total":%d,"avg_time":"%s","dns_ok":%s,"dns_sample":"%s"}\n' "$_score" "$_total" "$_avg" "$_dns_ok" "${_tt_ip:-Bilinmiyor}"
 }
