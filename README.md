@@ -25,6 +25,15 @@ flowchart LR
 ### Web Kontrol Paneli (`http://192.168.1.1:8088`)
 <img src="docs/images/webui-panel.jpg" width="840" alt="Web Arayüzü">
 
+### Healthy — Canlı Modem Sağlığı & Grafikler
+<img src="docs/images/healthy-live.jpg" width="840" alt="Healthy Canlı Grafikler">
+
+### 7'li Sistem Check-Up (DoH Destekli)
+<img src="docs/images/checkup-7of7.jpg" width="840" alt="7'li Sistem Check-Up">
+
+### Gelişmiş Sistem Logları
+<img src="docs/images/logs-rich.jpg" width="840" alt="Sistem Logları">
+
 ### PuTTY Terminal Menüsü (`zpro`)
 <img src="docs/images/cli.png" width="620" alt="PuTTY zpro Menüsü">
 
