@@ -344,7 +344,8 @@ body {
 .plugin-card:hover { border-color: var(--accent-border); }
 .plugin-card.active { border: 2px solid var(--accent); background: var(--accent-soft); box-shadow: 0 0 18px var(--accent-glow); }
 .pc-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.pc-title { font-size: 0.94rem; font-weight: 700; }
+.pc-title { font-size: 0.94rem; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pc-tag { font-size: 0.7rem; padding: 2px 7px; border-radius: 6px; background: rgba(255,255,255,0.08); color: var(--muted); font-weight: 600; font-family: ui-monospace, monospace; }
 .pc-badge { font-size: 0.7rem; padding: 2px 8px; border-radius: 999px; background: var(--accent); color: var(--btn-text); font-weight: 700; }
 .pc-desc { font-size: 0.79rem; color: var(--muted); flex: 1; }
 .pc-btn { align-self: flex-start; padding: 6px 12px; font-size: 0.8rem; }

@@ -169,7 +169,11 @@ EOF
         ;;
 
     dns_status)
-        "${ZPRO_DIR}/scripts/zpro-plugins.sh" status-json
+        if [ -x "${ZPRO_DIR}/scripts/zpro-plugins.sh" ]; then
+            "${ZPRO_DIR}/scripts/zpro-plugins.sh" status-json
+        else
+            echo '{"ok":false,"pkg_installed":false,"running":false,"enabled":"0","provider":"","provider_name":"Eklenti Modülü Eksik","system_dns":"Modem Varsayılanı"}'
+        fi
         ;;
 
     dns_install)

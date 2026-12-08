@@ -162,7 +162,8 @@ get_system_dns() {
     if [ -z "$_sys" ] && [ -r /etc/resolv.conf ]; then
         _sys="$(awk '/^nameserver/{print $2}' /etc/resolv.conf 2>/dev/null | tr '\n' ',' | sed 's/,$//')"
     fi
-    echo "${_sys:-Modem Varsayılanı (Otomatik)}"
+    _clean="$(printf '%s' "${_sys:-Modem Varsayılanı (Otomatik)}" | tr -d '\000-\037\177' | sed 's/"/\\"/g')"
+    echo "$_clean"
 }
 
 status_json() {

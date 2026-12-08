@@ -106,6 +106,9 @@ async function refreshStatus(syncForm = false) {
       toggleCustomBox();
     }
   } catch (e) {
+    document.getElementById('dns-pkg-badge').textContent = 'Durum Alınamadı';
+    document.getElementById('dns-sys-val').textContent = 'Modem Varsayılanı';
+    document.getElementById('dns-active-val').textContent = 'Kapalı';
     console.error(e);
   }
 }
@@ -461,6 +464,9 @@ async function loadDnsStatus() {
       if (b) b.classList.toggle('hidden', !active);
     });
   } catch (e) {
+    document.getElementById('dns-pkg-badge').textContent = 'Durum Alınamadı';
+    document.getElementById('dns-sys-val').textContent = 'Modem Varsayılanı';
+    document.getElementById('dns-active-val').textContent = 'Kapalı';
     console.error(e);
   }
 }
