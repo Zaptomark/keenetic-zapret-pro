@@ -23,7 +23,10 @@ flowchart LR
 ## Görsel Tur
 
 ### Web Kontrol Paneli (`http://192.168.1.1:8088`)
-<img src="docs/images/webui-panel.jpg" width="840" alt="Web Arayüzü">
+<img src="docs/images/webui-panel.jpg" width="840" alt="Web Arayüzü Üst Panel">
+
+### İSS Profilleri & Otomatik Blockcheck
+<img src="docs/images/webui-profiles.jpg" width="840" alt="İSS Profilleri ve Otomatik Blockcheck">
 
 ### Healthy — Canlı Modem Sağlığı & Grafikler
 <img src="docs/images/healthy-live.jpg" width="840" alt="Healthy Canlı Grafikler">
