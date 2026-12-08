@@ -674,7 +674,13 @@ health_check_json() {
     _first=1
     for _dom in discord.com kick.com twitch.tv roblox.com pastebin.com wattpad.com youtube.com; do
         _dip="$(nslookup "$_dom" 2>/dev/null | awk '/Address/ && !/127\.0\.0\.1/ && !/#53/{ip=$NF} END{print ip}')"
-        _res="$(curl -sI -m 4 -w '%{http_code}|%{time_total}' -o /dev/null "https://${_dom}/" 2>/dev/null || echo "000|0")"
+        [ -z "$_dip" ] && _dip="$(nslookup "$_dom" 1.1.1.1 2>/dev/null | awk '/Address/ && !/1\.1\.1\.1/ && !/#53/{ip=$NF} END{print ip}')"
+        if [ -n "$_dip" ]; then
+            _res="$(curl -sI -m 4 --resolve "${_dom}:443:${_dip}" -w '%{http_code}|%{time_total}' -o /dev/null "https://${_dom}/" 2>/dev/null)"
+        else
+            _res="$(curl -sI -m 4 -w '%{http_code}|%{time_total}' -o /dev/null "https://${_dom}/" 2>/dev/null)"
+        fi
+        [ -z "$_res" ] && _res="000|0"
         _code="${_res%%|*}"
         _time="${_res##*|}"
         _ok="false"
@@ -693,6 +699,7 @@ health_check_json() {
     _avg="$(awk -v s="$_sum_t" -v sc="$_score" 'BEGIN{if(sc>0) printf "%.2f", s/sc; else print "0.00"}')"
     _dns_ok="false"
     _tt_ip="$(nslookup discord.com 2>/dev/null | awk '/Address/ && !/127\.0\.0\.1/ && !/#53/{ip=$NF} END{print ip}')"
+    [ -z "$_tt_ip" ] && _tt_ip="$(nslookup discord.com 1.1.1.1 2>/dev/null | awk '/Address/ && !/1\.1\.1\.1/ && !/#53/{ip=$NF} END{print ip}')"
     [ -n "$_tt_ip" ] && _dns_ok="true"
     printf '],"score":%d,"total":%d,"avg_time":"%s","dns_ok":%s,"dns_sample":"%s"}\n' "$_score" "$_total" "$_avg" "$_dns_ok" "${_tt_ip:-Bilinmiyor}"
 }
