@@ -317,11 +317,35 @@ menu_healthy() {
     clear 2>/dev/null || true
     _hj="$("$ZPRO_HEALTHY" metrics-json 2>/dev/null)"
     _hen="$(printf '%s' "$_hj" | sed -n 's/.*"enabled":\([a-z]*\).*/\1/p')"
-    printf "${CYAN}${BOLD}--- Healthy (Modem Sağlık & İstatistik Modülü) ---${NC}\n\n"
+    printf "${CYAN}${BOLD}--- Healthy (Modem Sağlık & Donanım İstatistikleri) ---${NC}\n\n"
     if [ "$_hen" = "true" ]; then
-        printf "  Durum : ${GREEN}KURULU VE AKTİF${NC}\n\n"
-        echo "  $_hj" | tr ',' '\n' | sed 's/[{}"]//g; s/^ */  /'
-        echo ""
+        _l1="$(printf '%s' "$_hj" | sed -n 's/.*"load1":"\([^"]*\)".*/\1/p')"
+        _l5="$(printf '%s' "$_hj" | sed -n 's/.*"load5":"\([^"]*\)".*/\1/p')"
+        _l15="$(printf '%s' "$_hj" | sed -n 's/.*"load15":"\([^"]*\)".*/\1/p')"
+        _cores="$(printf '%s' "$_hj" | sed -n 's/.*"cores":\([0-9]*\).*/\1/p')"
+        _mtot="$(printf '%s' "$_hj" | sed -n 's/.*"memory":{"total_mb":\([0-9]*\).*/\1/p')"
+        _mused="$(printf '%s' "$_hj" | sed -n 's/.*"used_mb":\([0-9]*\).*/\1/p' | head -n1)"
+        _mfree="$(printf '%s' "$_hj" | sed -n 's/.*"free_mb":\([0-9]*\).*/\1/p' | head -n1)"
+        _dtot="$(printf '%s' "$_hj" | sed -n 's/.*"disk":{"total_mb":\([0-9]*\).*/\1/p')"
+        _dpct="$(printf '%s' "$_hj" | sed -n 's/.*"pct":\([0-9]*\).*/\1/p')"
+        _temp="$(printf '%s' "$_hj" | sed -n 's/.*"temp":"\([^"]*\)".*/\1/p')"
+        _up="$(printf '%s' "$_hj" | sed -n 's/.*"uptime":"\([^"]*\)".*/\1/p')"
+        _wan="$(printf '%s' "$_hj" | sed -n 's/.*"wan":"\([^"]*\)".*/\1/p')"
+        _rxmb="$(printf '%s' "$_hj" | sed -n 's/.*"rx_mb":"\([^"]*\)".*/\1/p')"
+        _txmb="$(printf '%s' "$_hj" | sed -n 's/.*"tx_mb":"\([^"]*\)".*/\1/p')"
+        _ctcur="$(printf '%s' "$_hj" | sed -n 's/.*"conntrack_cur":\([0-9]*\).*/\1/p')"
+        _ctmax="$(printf '%s' "$_hj" | sed -n 's/.*"conntrack_max":\([0-9]*\).*/\1/p')"
+        _pcf="$(printf '%s' "$_hj" | sed -n 's/.*"cloudflare":"\([^"]*\)".*/\1/p')"
+        _pgg="$(printf '%s' "$_hj" | sed -n 's/.*"google":"\([^"]*\)".*/\1/p')"
+
+        printf "  Durum        : ${GREEN}AKTİF (Otomatik Watchdog Açık)${NC}\n"
+        printf "  CPU & Yük    : ${YELLOW}%s / %s / %s${NC} (%s Çekirdek)\n" "${_l1:-0}" "${_l5:-0}" "${_l15:-0}" "${_cores:-1}"
+        printf "  RAM Durumu   : ${CYAN}%s / %s MB${NC} (Boş: %s MB)\n" "${_mused:-0}" "${_mtot:-0}" "${_mfree:-0}"
+        printf "  Disk (/opt)  : ${CYAN}%%%s Kullanımda${NC} (Toplam: %s MB)\n" "${_dpct:-0}" "${_dtot:-0}"
+        printf "  Sıcaklık     : %s  |  Çalışma Süresi: %s\n" "${_temp:--}" "${_up:--}"
+        printf "  WAN (%s)    : İndirme %s MB / Yükleme %s MB\n" "${_wan:-wan}" "${_rxmb:-0}" "${_txmb:-0}"
+        printf "  Oturumlar    : %s / %s (Conntrack)\n" "${_ctcur:-0}" "${_ctmax:-0}"
+        printf "  Anlık Ping   : 1.1.1.1 -> ${GREEN}%s${NC} | 8.8.8.8 -> ${GREEN}%s${NC}\n\n" "${_pcf:--}" "${_pgg:--}"
         echo " [1] İstatistikleri Yenile"
         echo " [2] Healthy Modülünü Kaldır"
         echo " [0] Geri"
@@ -329,7 +353,11 @@ menu_healthy() {
         read -r hc
         case "$hc" in
             1) menu_healthy; return 0 ;;
-            2) "$ZPRO_HEALTHY" remove ;;
+            2)
+                if confirm_yes "Healthy modülü kaldırılsın mı?" "h"; then
+                    "$ZPRO_HEALTHY" remove
+                fi
+                ;;
         esac
     else
         printf "  Durum : ${YELLOW}KURULU DEĞİL (İsteğe Bağlı)${NC}\n\n"
@@ -357,16 +385,35 @@ show_menu() {
     _scope_lbl="Tüm Ev Ağı"
     [ "${SCOPE_MODE:-global}" = "smart" ] && _scope_lbl="Seçili Cihazlar (Smart)"
 
+    # Canlı Modem Yük & RAM & WAN özeti
+    _load1="$(awk '{print $1}' /proc/loadavg 2>/dev/null || echo '0.00')"
+    _mtot="$(awk '/MemTotal/{print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 0)"
+    _mavail="$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo 2>/dev/null || awk '/MemFree/{print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 0)"
+    _mused=$((_mtot - _mavail))
+    _mpct=0; [ "$_mtot" -gt 0 ] && _mpct=$((_mused * 100 / _mtot))
+    _wan_if="$(ip route show default 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="dev"){print $(i+1); exit}}')"
+    _dns_lbl="Modem Varsayılanı"
+    if [ -f "${ZPRO_DIR}/config/dns_plugin.conf" ]; then
+        . "${ZPRO_DIR}/config/dns_plugin.conf" 2>/dev/null || true
+        [ "${DNS_ENABLED:-0}" = "1" ] && _dns_lbl="DoH (${DNS_PROVIDER})"
+    fi
+    _hlt_lbl="${GRAY}Kurulu Değil${NC}"
+    if [ -f "${ZPRO_DIR}/config/healthy.conf" ]; then
+        . "${ZPRO_DIR}/config/healthy.conf" 2>/dev/null || true
+        [ "${HEALTHY_ENABLED:-0}" = "1" ] && _hlt_lbl="${GREEN}Aktif (Watchdog)${NC}"
+    fi
+
     printf "${CYAN}${BOLD}"
     echo "============================================================"
     echo "       KEENETIC ZAPRET PRO (ZPro) - KONTROL MERKEZİ"
     echo "============================================================"
     printf "${NC}"
-    printf "  Motor Durumu : %b\n" "$_st"
+    printf "  Motor Durumu : %b  |  WAN: ${CYAN}%s${NC}\n" "$_st" "${_wan_if:-eth3}"
+    printf "  Modem Yükü   : ${YELLOW}CPU %s${NC}  |  RAM: ${CYAN}%s/%s MB (%%%s)${NC}\n" "$_load1" "$_mused" "$_mtot" "$_mpct"
     printf "  DPI Profili  : ${YELLOW}%s${NC}\n" "$(pretty_profile "${DPI_PROFILE:-tt_fiber_ttl3}")"
     printf "  Filtreleme   : ${CYAN}%s${NC} (%s)\n" "$(pretty_filter "${FILTER_MODE:-none}")" "$_scope_lbl"
-    printf "  Protokol     : ${CYAN}%s${NC}\n" "$(pretty_quic "${QUIC_MODE:-tcp_force}")"
-    printf "  Web Paneli   : %b\n" "$_web"
+    printf "  Protokol/DNS : ${CYAN}%s${NC}  |  DNS: ${GREEN}%s${NC}\n" "$(pretty_quic "${QUIC_MODE:-tcp_force}")" "$_dns_lbl"
+    printf "  Healthy/Web  : %b  |  %b\n" "$_hlt_lbl" "$_web"
     printf "${GRAY}------------------------------------------------------------${NC}\n"
     printf "  ${BOLD}Yönetim & Yapılandırma${NC}\n"
     echo "   [1] İSS & DPI Profilini Değiştir"
