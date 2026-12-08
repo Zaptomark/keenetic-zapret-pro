@@ -5,70 +5,113 @@
 ![Engine](https://img.shields.io/badge/Engine-Zapret2%20(nfqws2)-10b981?style=for-the-badge)
 ![Interface](https://img.shields.io/badge/UI-Web%20Panel%20%2B%20CLI-06b6d4?style=for-the-badge)
 
-Keenetic router/modemler için **Zapret2 (`nfqws2`)** tabanlı; düşük işlemci yüküyle çalışan, **Koyu / Açık Web Arayüzü**, **Gizlilik DNS Merkezi**, **Healthy Donanım İzleme Modülü** ve tam yetkili **PuTTY Terminal Menüsü (`zpro`)** sunan modern ağ yönetim aracı.
+Keenetic modemler için hazırlanmış; **tek komutla kurulan**, bilgisayara ekstra program yüklemenize gerek bırakmayan, modem içinden çalışan modern **Web Kontrol Paneli** ve **PuTTY Terminal Menüsü (`zpro`)** sunan ağ yönetim aracıdır.
+
+---
+
+## Kurulum Özeti (4 Basit Adım)
+
+```mermaid
+flowchart LR
+    A["1. Modemden OPKG Aç"] --> B["2. PuTTY ile Bağlan"]
+    B --> C["3. Tek Komutu Yapıştır"]
+    C --> D["4. Panelden DNS Seç"]
+```
 
 ---
 
 ## Görsel Tur
 
-### 1. Web Arayüzü — Optimizasyon, İSS Profilleri & Tema Paletleri
-<img src="docs/images/webui.jpg" width="840" alt="Web Arayüzü Optimizasyon">
+### Web Kontrol Paneli (`http://192.168.1.1:8088`)
+<img src="docs/images/webui.jpg" width="840" alt="Web Arayüzü">
 
-### 2. PuTTY Terminal Menüsü (`zpro`)
+### PuTTY Terminal Menüsü (`zpro`)
 <img src="docs/images/cli.png" width="620" alt="PuTTY zpro Menüsü">
 
 ---
 
-## Öne Çıkan Özellikler
+## Neler Sunar?
 
-| Modül / Özellik | Açıklama |
+| Özellik | Ne İşe Yarar? (Basit Anlatım) |
 | :--- | :--- |
-| **Çoklu İSS Profilleri** | Türk Telekom, Turkcell Superonline, TurkNet, Kablonet ve Vodafone için optimize edilmiş hazır profiller |
-| **Otomatik Blockcheck & İSS Optimizasyonu** | Tek domain veya çoklu platform testi ile hattınız için en hızlı çalışan `nfqws2` parametresini otomatik bulur |
-| **Eklentiler & Gizlilik DNS (DoH)** | Modem arayüzüne girmeden tek tıkla **Cloudflare (`1.1.1.1`)**, **AdGuard**, **Quad9**, **Mullvad**, **Cloudflare Aile** veya **Özel DoH** kurulumu (`https-dns-proxy`) |
-| **Healthy (İsteğe Bağlı)** | Canlı halka göstergeler, 2sn'de bir akan WAN hızı / CPU grafikleri, Conntrack, Anlık Ping ve otomatik **Watchdog** koruması |
-| **Esnek Filtreleme & Smart Mod** | **Global**, **Autohostlist**, **Hostlist** ve yalnızca seçili LAN cihazlarına uygulanan **Smart Mod** (isteğe bağlı LAN tarayıcı ile) |
-| **Güvenli Atomik Güncelleme** | İndirilen dosyalar önce `sh -n` sözdizimi doğrulamasından geçer; hatalı özel parametre durumunda otomatik güvenli profile döner |
-| **Kişiselleştirilebilir Arayüz** | **Koyu / Beyaz (Açık)** tema geçişi ve 5 farklı 2 tonlu vurgu renk paleti |
-| **Çift Yönetim (Web UI İsteğe Bağlı)** | İster tarayıcıdan (`:8088`), ister kurulumda Web UI'yı kapatıp tamamen PuTTY (`zpro`) üzerinden yönetim |
+| **Tüm İnternet Sağlayıcılarla Uyumlu** | Türk Telekom, Superonline, TurkNet, Kablonet ve Vodafone için hazır ayarlar içerir |
+| **Tek Tıkla En İyi Ayarı Bulma** | *"İnternetime Göre Otomatik Bul"* butonu hattınızı test edip en hızlı çalışan ayarı kendisi seçer |
+| **Eklentiler & Gizlilik DNS** | Modem ayarlarına girmeden tek tıkla **Cloudflare (`1.1.1.1`)**, **AdGuard (Reklam Engelleyici)**, **Quad9** veya **Mullvad** şifreli DNS kurar |
+| **Healthy (İsteğe Bağlı)** | Modemin işlemci, RAM, disk kullanımını, internet hızını ve pingini canlı grafiklerle gösterir; servis durursa otomatik düzeltir |
+| **Koyu / Beyaz Tema & Renkler** | Göz zevkinize göre Açık/Koyu mod ve 5 farklı renk paleti seçebilirsiniz |
+| **Telefon ve Bilgisayardan Yönetim** | Evdeki Wi-Fi'ye bağlı herhangi bir telefon veya bilgisayardan `http://192.168.1.1:8088` adresine girerek yönetebilirsiniz |
 
 ---
 
-## Sıfırdan Kurulum Rehberi (Adım Adım)
+## Hiç Bilmeyenler İçin Sıfırdan Kurulum Rehberi
 
-> **Not:** Daha önce başka bir Zapret/KZM betiği kurduysanız, iptables ve servis çakışması olmaması için önce eski kurulumu kaldırın.
+### Gerekenler
+- Bir adet **Keenetic modem**
+- Bilgisayarınızda ücretsiz **[PuTTY](https://www.putty.org/)** programı *(sadece kurulum sırasında 1 dakikalığına gerekir)*
 
-### Adım 1: Keenetic Modemde OPKG (Entware) Kurulumu
-Detaylı anlatım için **[Adım Adım OPKG Kurulum Rehberi](docs/opkg_kurulumu.md)** sayfasını inceleyebilirsiniz:
-1. Modem arayüzünde (`http://192.168.1.1`) **Yönetim → Sistem Ayarları → Bileşen Seçenekleri** altından **OPKG desteği**ni aktif edin.
-2. **Yönetim → OPKG** sayfasından dahili bellek veya USB diski seçerek **Entware** kurulumunu tamamlayın.
-3. **Kullanıcılar ve Erişim** kısmından `admin` için **SSH (Port 22)** erişiminin açık olduğundan emin olun.
+---
 
-### Adım 2: PuTTY ile Bağlanıp Tek Komutla Kurma
-1. **PuTTY** ile `192.168.1.1` (Port `22`) adresine **`admin`** kullanıcı adı ve modem şifrenizle bağlanın.
-2. `(config)>` ekranında Entware kabuğuna geçin:
+### Adım 1: Modemden OPKG (Eklenti Altyapısı) Özelliğini Açın
+*(Detaylı resimli/ek açıklamalar için: [OPKG Kurulum Rehberi](docs/opkg_kurulumu.md))*
+
+1. Tarayıcınızdan modeminizin yönetim sayfasını açın: **`http://192.168.1.1`**
+2. Sol menüden **Yönetim → Sistem Ayarları → Bileşen Seçenekleri** kısmına girin.
+3. Listede **OPKG desteği** kutucuğunu işaretleyip **Kaydet** butonuna basın *(modem 1–2 dakika içinde yeniden başlayacaktır)*.
+4. Modem açıldıktan sonra **Yönetim → OPKG** sayfasına girin:
+   - Güncel bir Keenetic modeminiz varsa depolama olarak **Dahili Bellek** seçip kurulumu başlatın. *(Eski modelde USB bellek takacaksanız belleğin **ext4** formatında olması gerekir.)*
+5. **Yönetim → Kullanıcılar ve Erişim** bölümünden `admin` kullanıcısına tıklayıp **SSH** kutucuğunun işaretli olduğundan emin olun.
+
+---
+
+### Adım 2: PuTTY ile Modeme Bağlanın
+1. Bilgisayarınızdan **PuTTY** programını açın.
+2. **Host Name (or IP address)** kutusuna **`192.168.1.1`** yazın (**Port** kısmı **`22`** olarak kalsın) ve **Open** butonuna basın.
+   - *İlk kez bağlanıyorsanız güvenlik uyarısı çıkar; **Accept (Evet)** butonuna basın.*
+3. Siyah ekranda **`login as:`** yazdığında **`admin`** yazıp **Enter**'a basın.
+4. **`password:`** yazdığında **modem arayüzüne giriş şifrenizi** yazıp **Enter**'a basın.
+   - *Not: PuTTY'de şifre yazarken ekranda yıldız veya harf görünmez, bu tamamen normaldir. Şifrenizi yazıp Enter'a basmanız yeterlidir.*
+5. Ekranda `(config)>` yazısı göründüğünde şu komutu yazıp **Enter**'a basın:
    ```text
    exec sh
    ```
-3. Tek komutla kurulumu başlatın:
-   ```sh
-   curl -sL https://raw.githubusercontent.com/Zaptomark/keenetic-zapret-pro/main/install.sh | sh
-   ```
-4. Sihirbazda **İSS**, **Filtreleme Modu** ve **Web Arayüzü (`E/h`)** tercihlerinizi seçin.
-
-### Adım 3: Şifreli DNS (DoH) ve Modem Çakışma Kontrolü
-Kurulum sonrası sistemin **%100 sorunsuz** çalışması için şu 3 ayarı mutlaka doğrulayın:
-- **Şifreli DNS (Zorunlu):** ZPro Web Panelindeki **Eklentiler & DNS** sekmesinden (veya `zpro` → `[4]`) tek tıkla **Cloudflare (`1.1.1.1`)** / **AdGuard** / **Quad9** kurun *(veya Keenetic **Ağ Kuralları → DNS** altından DoH/DoT ekleyip İSS DNS'ini kapatın)*.
-- **Dahili Filtreleri Kapatın:** Keenetic arayüzündeki **SafeDNS, SkyDNS, Yandex.DNS** gibi dahili DNS filtreleri açıksa kapatın (ZPro DNS eklentisiyle çakışmaması için).
-- **USB Bellek Kullanıyorsanız:** Diskin **ext4** formatında olduğundan emin olun (FAT32/NTFS üzerinde OPKG izinleri çalışmaz). Dahili depolama kullanıyorsanız ek işleme gerek yoktur.
 
 ---
 
-## Kullanım, Güncelleme ve Kaldırma
+### Adım 3: Tek Komutla Kurulumu Başlatın
+1. Aşağıdaki satırın tamamını kopyalayın:
+   ```sh
+   curl -sL https://raw.githubusercontent.com/Zaptomark/keenetic-zapret-pro/main/install.sh | sh
+   ```
+2. PuTTY siyah ekranının ortasına **farenin sağ tuşuyla bir kez tıklayın** (komut otomatik yapışacaktır) ve **Enter**'a basın.
+3. Kurulum sırasında size 3 kısa soru sorulacak:
+   - **İnternet Sağlayıcınız:** Örneğin Türk Telekom kullanıyorsanız `1`, Superonline ise `2` yazıp Enter'a basın.
+   - **Filtreleme Modu:** Tüm sitelerde otomatik çalışması için `1` yazıp Enter'a basın.
+   - **Web Arayüzü kurulsun mu?:** `E` yazıp Enter'a basın.
+4. Ekranda yeşil **"KURULUM TAMAMLANDI!"** yazısını gördüğünüzde PuTTY'yi kapatabilirsiniz.
 
-- **Web Arayüzü:** Tarayıcıdan **`http://192.168.1.1:8088`** adresine girin. Sağ üstteki **Güncelle** butonuyla önbelleksiz güncelleyebilirsiniz.
-- **PuTTY Terminal Menüsü:** `exec sh` sonrası **`zpro`** yazarak tüm profilleri, Eklentiler & DNS merkezini, Healthy modülünü, Otomatik Blockcheck'i ve güncellemeyi (`[9]`) yönetebilirsiniz.
-- **Kaldırma:** PuTTY'de `zpro` → `[11]` seçeneğiyle ZPro sistemden tamamen kaldırılabilir.
+---
+
+### Adım 4: Şifreli DNS'i Açın (1 Tık — Çok Önemli)
+1. Tarayıcınızdan **`http://192.168.1.1:8088`** adresine girin.
+2. Üstten **Eklentiler & DNS** sekmesine tıklayın.
+3. **Cloudflare DoH (`1.1.1.1`)** veya reklam engelleme de isterseniz **AdGuard DNS** kartındaki **Kur & Aktif Et** butonuna basın.
+4. *(İsteğe bağlı)* Modeminizin internet ayarlarında daha önceden açılmış **SafeDNS / SkyDNS / Yandex.DNS** gibi dahili filtreler varsa çakışmaması için onları kapatın.
+
+---
+
+## Sık Karşılaşılan Sorular (Sorun Giderme)
+
+- **PuTTY'de şifre yazıyorum ama ekranda hiçbir şey görünmüyor:**
+  Bu bir hata değildir; Linux terminalleri güvenlik için şifre harflerini gizler. Şifrenizi yazıp Enter'a basın.
+- **`http://192.168.1.1:8088` sayfası açılmıyor:**
+  Evdeki Wi-Fi veya kablolu ağa bağlı olduğunuzdan emin olun (mobil veriyle dışarıdan açılmaz). Modem IP'niz `192.168.1.1` yerine farklıysa (ör. `192.168.2.1`) o IP'yi yazın.
+- **Bazı siteler veya yayınlar hâlâ yavaş/açılmıyor:**
+  1. **Eklentiler & DNS** sekmesinden **Cloudflare DoH**'un aktif olduğundan emin olun.
+  2. **Optimizasyon & Filtreleme** sekmesinin altındaki **İnternetime Göre Otomatik Bul** butonuna basın; sistem hattınız için en hızlı ayarı kendisi bulup uygulayacaktır.
+- **Güncelleme nasıl yapılır?**
+  Web Panelindeki sağ üst **Güncelle** butonuna basmanız yeterlidir. PuTTY kullanıyorsanız `exec sh` sonrası `zpro` yazıp `9` seçeneğini kullanabilirsiniz.
+- **Nasıl tamamen kaldırılır?**
+  PuTTY'den `zpro` yazıp **`11`** (Zapret Pro'yu Sistemden Kaldır) seçeneğini onaylamanız yeterlidir.
 
 ---
 
@@ -82,6 +125,6 @@ Kurulum sonrası sistemin **%100 sorunsuz** çalışması için şu 3 ayarı mut
 
 ## Güvenlik ve Yasal Kullanım Bildirimi
 
-- **Yalnızca Yerel Ağ (LAN) Kullanımı:** Web Arayüzü (`:8088`) ev/ofis içi güvenilir yerel ağda yönetici işlemleri yapmak üzere tasarlanmıştır. Güvenliğiniz için Keenetic güvenlik duvarından `8088` portuna dış ağdan (WAN / Port Yönlendirme) kesinlikle erişim açmayın ve misafir ağlarından erişimi kısıtlayın.
+- **Yalnızca Yerel Ağ (LAN) Kullanımı:** Web Arayüzü (`:8088`) ev/ofis içi güvenilir yerel ağda yönetici işlemleri yapmak üzere tasarlanmıştır. Güvenliğiniz için Keenetic güvenlik duvarından `8088` portuna dış ağdan (WAN / Port Yönlendirme) erişim açmayın ve misafir ağlarından erişimi kısıtlayın.
 - **Gizlilik:** Tüm yapılandırma dosyaları, cihaz listeleri ve loglar yalnızca kendi modeminizin `/opt/zapret-pro` dizininde saklanır; dış sunuculara herhangi bir telemetri veya kişisel veri gönderilmez.
 - **Yasal Sorumluluk:** Bu yazılım; yerel ağ tanılama, şifreli DNS gizliliği ve yetkili Keenetic router yönetimi amacıyla açık kaynak olarak sunulmuştur. Kullanıcılar, aracı yalnızca kendi sahip oldukları veya yönetmeye yetkili oldukları ağlarda ve bulundukları ülkenin yürürlükteki mevzuatına uygun şekilde kullanmaktan sorumludur.
