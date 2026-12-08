@@ -349,3 +349,10 @@ body {
 .pc-badge { font-size: 0.7rem; padding: 2px 8px; border-radius: 999px; background: var(--accent); color: var(--btn-text); font-weight: 700; }
 .pc-desc { font-size: 0.79rem; color: var(--muted); flex: 1; }
 .pc-btn { align-self: flex-start; padding: 6px 12px; font-size: 0.8rem; }
+
+/* Healthy Grid */
+.healthy-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.h-box { padding: 15px; border-radius: 12px; background: var(--card-item-bg); border: 1px solid var(--glass-border); }
+.h-lbl { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+.h-val { font-size: 1.2rem; font-weight: 700; margin: 5px 0 4px; color: var(--accent); }
+.h-sub { font-size: 0.78rem; color: var(--muted); }

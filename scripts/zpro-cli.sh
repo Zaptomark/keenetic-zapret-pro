@@ -7,6 +7,7 @@ PATH=/opt/sbin:/opt/bin:/usr/sbin:/usr/bin:/sbin:/bin
 ZPRO_DIR="/opt/zapret-pro"
 ZPRO_CORE="${ZPRO_DIR}/scripts/zpro-core.sh"
 ZPRO_PLUGINS="${ZPRO_DIR}/scripts/zpro-plugins.sh"
+ZPRO_HEALTHY="${ZPRO_DIR}/scripts/zpro-healthy.sh"
 ZPRO_CONF="${ZPRO_DIR}/config/zpro.conf"
 IPSET_DIR="/opt/zapret2/ipset"
 USER_LIST="${IPSET_DIR}/zapret-hosts-user.txt"
@@ -296,6 +297,35 @@ menu_plugins() {
     pause_key
 }
 
+menu_healthy() {
+    clear 2>/dev/null || true
+    _hj="$("$ZPRO_HEALTHY" metrics-json 2>/dev/null)"
+    _hen="$(printf '%s' "$_hj" | sed -n 's/.*"enabled":\([a-z]*\).*/\1/p')"
+    printf "${CYAN}${BOLD}--- Healthy (Modem Sağlık & İstatistik Modülü) ---${NC}\n\n"
+    if [ "$_hen" = "true" ]; then
+        printf "  Durum : ${GREEN}KURULU VE AKTİF${NC}\n\n"
+        echo "  $_hj" | tr ',' '\n' | sed 's/[{}"]//g; s/^ */  /'
+        echo ""
+        echo " [1] İstatistikleri Yenile"
+        echo " [2] Healthy Modülünü Kaldır"
+        echo " [0] Geri"
+        printf "\n  Seçiminiz: "
+        read -r hc
+        case "$hc" in
+            1) menu_healthy; return 0 ;;
+            2) "$ZPRO_HEALTHY" remove ;;
+        esac
+    else
+        printf "  Durum : ${YELLOW}KURULU DEĞİL (İsteğe Bağlı)${NC}\n\n"
+        echo " [1] Healthy Modülünü Kur ve Aktif Et"
+        echo " [0] Geri"
+        printf "\n  Seçiminiz: "
+        read -r hc
+        [ "$hc" = "1" ] && "$ZPRO_HEALTHY" install
+    fi
+    pause_key
+}
+
 show_menu() {
     clear 2>/dev/null || true
     [ -f "$ZPRO_CONF" ] && . "$ZPRO_CONF"
@@ -327,19 +357,20 @@ show_menu() {
     echo "   [2] Filtreleme, Kapsam ve QUIC Ayarları"
     echo "   [3] Listeye Domain veya Cihaz IP'si Ekle"
     echo "   [4] Eklentiler & Gizlilik DNS Merkezi (Cloudflare, AdGuard...)"
+    echo "   [5] Healthy (Modem Sağlık & Donanım İstatistikleri)"
     echo ""
     printf "  ${BOLD}Servis & Tanılama${NC}\n"
-    echo "   [5] Servisi Yönet (Yeniden Başlat / Başlat / Durdur)"
-    echo "   [6] Bağlantı & 5'li Sağlık Testi Yap"
-    echo "   [7] Sistem Kayıtlarını (Log) Görüntüle"
+    echo "   [6] Servisi Yönet (Yeniden Başlat / Başlat / Durdur)"
+    echo "   [7] Bağlantı & 5'li Sağlık Testi Yap"
+    echo "   [8] Sistem Kayıtlarını (Log) Görüntüle"
     echo ""
     printf "  ${BOLD}Sistem${NC}\n"
-    echo "   [8] GitHub Üzerinden Güncelle"
-    echo "   [9] Web Arayüzünü Aç / Kapat"
-    echo "   [10] Zapret Pro'yu Sistemden Kaldır"
+    echo "   [9] GitHub Üzerinden Güncelle"
+    echo "   [10] Web Arayüzünü Aç / Kapat"
+    echo "   [11] Zapret Pro'yu Sistemden Kaldır"
     echo "   [0] Çıkış"
     printf "${GRAY}------------------------------------------------------------${NC}\n"
-    printf "  Seçiminiz [0-10]: "
+    printf "  Seçiminiz [0-11]: "
 }
 
 while true; do
@@ -350,7 +381,8 @@ while true; do
         2) menu_filter ;;
         3) menu_lists ;;
         4) menu_plugins ;;
-        5)
+        5) menu_healthy ;;
+        6)
             printf "\n  [1] Yeniden Başlat   [2] Başlat   [3] Durdur   [0] İptal : "
             read -r scmd
             case "$scmd" in
@@ -371,8 +403,8 @@ while true; do
             esac
             pause_key
             ;;
-        6) run_pretty_tests ;;
-        7)
+        7) run_pretty_tests ;;
+        8)
             echo ""
             printf "${CYAN}${BOLD}--- Son Sistem Kayıtları ---${NC}\n"
             if [ -s "${ZPRO_DIR}/logs/zpro.log" ]; then
@@ -382,7 +414,7 @@ while true; do
             fi
             pause_key
             ;;
-        8)
+        9)
             echo ""
             if confirm_yes "GitHub üzerinden güncelleme kontrol edilip uygulansın mı?" "e"; then
                 if "$ZPRO_CORE" update; then
@@ -397,7 +429,7 @@ while true; do
             fi
             pause_key
             ;;
-        9)
+        10)
             echo ""
             if pgrep -x lighttpd >/dev/null 2>&1; then
                 if confirm_yes "Web Arayüzü kapatılsın mı?" "e"; then
@@ -412,7 +444,7 @@ while true; do
             fi
             pause_key
             ;;
-        10)
+        11)
             echo ""
             if confirm_yes "UYARI: Zapret Pro sistemden tamamen kaldırılsın mı?" "h"; then
                 "$ZPRO_CORE" stop >/dev/null 2>&1

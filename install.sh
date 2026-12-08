@@ -145,6 +145,7 @@ install_zpro_files() {
         download_file "scripts/zpro-core.sh" "${INSTALL_DIR}/scripts/zpro-core.sh" || exit 1
         download_file "scripts/zpro-cli.sh" "${INSTALL_DIR}/scripts/zpro-cli.sh" || exit 1
         download_file "scripts/zpro-plugins.sh" "${INSTALL_DIR}/scripts/zpro-plugins.sh" || exit 1
+        download_file "scripts/zpro-healthy.sh" "${INSTALL_DIR}/scripts/zpro-healthy.sh" || exit 1
         download_file "scripts/000-zpro.sh" "${INSTALL_DIR}/scripts/000-zpro.sh" || exit 1
         download_file "lists/streaming-cdn.txt" "${INSTALL_DIR}/lists/streaming-cdn.txt" || exit 1
         download_file "lists/exclude-default.txt" "${INSTALL_DIR}/lists/exclude-default.txt" || exit 1

@@ -133,6 +133,9 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
     if (btn.dataset.tab === 'lists') {
       loadList(currentListType);
     }
+    if (btn.dataset.tab === 'healthy') {
+      loadHealthy();
+    }
     if (btn.dataset.tab === 'logs') loadLogs();
   });
 });
@@ -502,6 +505,66 @@ document.getElementById('btn-dns-purge').addEventListener('click', async () => {
   await apiPost('dns_remove', { mode: 'purge' });
   loadDnsStatus();
 });
+
+// Healthy Router Monitor
+async function loadHealthy() {
+  try {
+    const h = await apiGet({ action: 'healthy_status' });
+    const setup = document.getElementById('healthy-setup-card');
+    const dash = document.getElementById('healthy-dashboard');
+    if (!h.enabled) {
+      setup.classList.remove('hidden');
+      dash.classList.add('hidden');
+      return;
+    }
+    setup.classList.add('hidden');
+    dash.classList.remove('hidden');
+
+    document.getElementById('h-cpu-load').textContent = `${h.cpu.load1} / ${h.cpu.load5} / ${h.cpu.load15}`;
+    document.getElementById('h-cpu-sub').textContent = `${h.cpu.cores} Çekirdek • 1d / 5d / 15d Yük`;
+
+    const mPct = h.memory.total_mb ? Math.min(100, Math.round((h.memory.used_mb / h.memory.total_mb) * 100)) : 0;
+    document.getElementById('h-mem').textContent = `${h.memory.used_mb} / ${h.memory.total_mb} MB (%${mPct})`;
+    document.getElementById('h-mem-bar').style.width = `${mPct}%`;
+    document.getElementById('h-mem-sub').textContent = `Boş: ${h.memory.free_mb} MB • Önbellek: ${h.memory.cached_mb} MB`;
+
+    document.getElementById('h-disk').textContent = `${h.disk.used_mb} / ${h.disk.total_mb} MB (%${h.disk.pct})`;
+    document.getElementById('h-disk-bar').style.width = `${Math.min(100, h.disk.pct)}%`;
+    document.getElementById('h-disk-sub').textContent = `Boş Alan: ${h.disk.free_mb} MB`;
+
+    document.getElementById('h-temp').textContent = h.temp || 'Desteklenmiyor';
+    document.getElementById('h-uptime').textContent = `Açık Kalma: ${h.uptime}`;
+
+    document.getElementById('h-wan-traf').textContent = `↓ ${h.network.rx_mb} MB / ↑ ${h.network.tx_mb} MB`;
+    document.getElementById('h-wan-err').textContent = `WAN: ${h.network.wan} • Hata: ${h.network.rx_err}/${h.network.tx_err}`;
+
+    document.getElementById('h-ct').textContent = `${h.network.conntrack_cur} / ${h.network.conntrack_max}`;
+
+    document.getElementById('h-svc-nfq').textContent = h.services.nfqws2 ? 'Çalışıyor' : 'Durdu';
+    document.getElementById('h-svc-web').textContent = h.services.lighttpd ? 'Çalışıyor' : 'Durdu';
+    document.getElementById('h-svc-dns').textContent = h.services.dns_proxy ? 'Aktif' : 'Kapalı';
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+document.getElementById('btn-healthy-install').addEventListener('click', async () => {
+  showToast('Healthy modülü kuruluyor...');
+  const res = await apiPost('healthy_install');
+  if (res.ok) {
+    showToast('Healthy aktif edildi!');
+    loadHealthy();
+  }
+});
+
+document.getElementById('btn-healthy-remove').addEventListener('click', async () => {
+  if (!confirm('Healthy modülü devre dışı bırakılsın mı?')) return;
+  await apiPost('healthy_remove');
+  showToast('Healthy kaldırıldı.');
+  loadHealthy();
+});
+
+document.getElementById('btn-healthy-refresh').addEventListener('click', loadHealthy);
 
 // Init
 refreshStatus(true);

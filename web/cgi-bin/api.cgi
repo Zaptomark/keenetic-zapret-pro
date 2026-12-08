@@ -196,6 +196,26 @@ EOF
         printf '{"ok":true,"msg":"%s"}\n' "$_esc"
         ;;
 
+    healthy_status)
+        if [ -x "${ZPRO_DIR}/scripts/zpro-healthy.sh" ]; then
+            "${ZPRO_DIR}/scripts/zpro-healthy.sh" metrics-json
+        else
+            echo '{"ok":false,"enabled":false}'
+        fi
+        ;;
+
+    healthy_install)
+        _out="$("${ZPRO_DIR}/scripts/zpro-healthy.sh" install 2>&1)"
+        _esc="$(printf '%s' "$_out" | tr -d '\000-\037\177' | sed 's/\\/\\\\/g; s/"/\\"/g')"
+        printf '{"ok":true,"msg":"%s"}\n' "$_esc"
+        ;;
+
+    healthy_remove)
+        _out="$("${ZPRO_DIR}/scripts/zpro-healthy.sh" remove 2>&1)"
+        _esc="$(printf '%s' "$_out" | tr -d '\000-\037\177' | sed 's/\\/\\\\/g; s/"/\\"/g')"
+        printf '{"ok":true,"msg":"%s"}\n' "$_esc"
+        ;;
+
     logs)
         printf '{"ok":true,"lines":['
         if [ -f "$ZPRO_LOG" ]; then

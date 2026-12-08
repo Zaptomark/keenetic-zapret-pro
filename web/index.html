@@ -95,6 +95,7 @@
       <button class="tab-btn active" data-tab="optimize">⚡ Optimizasyon &amp; Filtreleme</button>
       <button class="tab-btn" data-tab="plugins">🧩 Eklentiler &amp; DNS</button>
       <button class="tab-btn" data-tab="lists">📋 Cihazlar &amp; Listeler</button>
+      <button class="tab-btn" data-tab="healthy">💓 Healthy</button>
       <button class="tab-btn" data-tab="test">🔍 Bağlantı &amp; Sağlık Testi</button>
       <button class="tab-btn" data-tab="logs">📜 Sistem Logları</button>
     </nav>
@@ -414,7 +415,78 @@
       </section>
     </main>
 
-    <!-- Sekme 3: Canlı Test & Sağlık Skoru -->
+    <!-- Sekme 4: Healthy (İsteğe Bağlı Modem Sağlığı) -->
+    <main id="tab-healthy" class="tab-content">
+      <section class="card glass" id="healthy-setup-card">
+        <div class="card-header">
+          <h2>Healthy — Modem Sağlık &amp; İstatistik Modülü</h2>
+          <span class="badge badge-cyan">İsteğe Bağlı</span>
+        </div>
+        <p class="card-desc">Modeminizin işlemci yükünü, RAM/önbellek dağılımını, <code>/opt</code> disk kullanımını, WAN trafik istatistiklerini, bağlantı tablosunu ve otomatik servis korumasını (Watchdog) canlı olarak takip etmek için kurabilirsiniz.</p>
+        <button class="btn btn-primary" id="btn-healthy-install">Healthy Modülünü Kur ve Aktif Et</button>
+      </section>
+
+      <div id="healthy-dashboard" class="hidden">
+        <section class="card glass mb-18">
+          <div class="card-header">
+            <h2>Canlı Modem Sağlığı &amp; Donanım İstatistikleri</h2>
+            <div class="toolbar-right">
+              <button class="btn btn-icon" id="btn-healthy-refresh">Yenile</button>
+              <button class="btn btn-danger-soft" id="btn-healthy-remove">Modülü Kaldır</button>
+            </div>
+          </div>
+
+          <div class="healthy-grid">
+            <div class="h-box">
+              <div class="h-lbl">CPU &amp; Yük Ortalaması</div>
+              <div class="h-val" id="h-cpu-load">-</div>
+              <div class="h-sub" id="h-cpu-sub">-</div>
+            </div>
+            <div class="h-box">
+              <div class="h-lbl">Bellek (RAM &amp; Önbellek)</div>
+              <div class="h-val" id="h-mem">-</div>
+              <div class="progress-track"><div class="progress-fill" id="h-mem-bar" style="width:0%"></div></div>
+              <div class="h-sub" id="h-mem-sub">-</div>
+            </div>
+            <div class="h-box">
+              <div class="h-lbl">Depolama (/opt)</div>
+              <div class="h-val" id="h-disk">-</div>
+              <div class="progress-track"><div class="progress-fill" id="h-disk-bar" style="width:0%"></div></div>
+              <div class="h-sub" id="h-disk-sub">-</div>
+            </div>
+            <div class="h-box">
+              <div class="h-lbl">Sıcaklık &amp; Çalışma Süresi</div>
+              <div class="h-val" id="h-temp">-</div>
+              <div class="h-sub" id="h-uptime">-</div>
+            </div>
+            <div class="h-box">
+              <div class="h-lbl">WAN Trafik Toplamı</div>
+              <div class="h-val" id="h-wan-traf">-</div>
+              <div class="h-sub" id="h-wan-err">-</div>
+            </div>
+            <div class="h-box">
+              <div class="h-lbl">Bağlantı Tablosu (Conntrack)</div>
+              <div class="h-val" id="h-ct">-</div>
+              <div class="h-sub">Aktif / Maksimum Oturum</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card glass">
+          <div class="card-header">
+            <h2>Servis &amp; Watchdog Durumu</h2>
+            <span class="badge" id="h-wd-badge">Otomatik Koruma Aktif</span>
+          </div>
+          <div class="proto-pills">
+            <div class="proto-pill"><span class="pp-k">DPI Motoru (nfqws2)</span><span class="pp-v" id="h-svc-nfq">-</span></div>
+            <div class="proto-pill"><span class="pp-k">Web Panel (lighttpd)</span><span class="pp-v" id="h-svc-web">-</span></div>
+            <div class="proto-pill"><span class="pp-k">Gizlilik DNS (DoH)</span><span class="pp-v" id="h-svc-dns">-</span></div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Sekme 5: Canlı Test & Sağlık Skoru -->
     <main id="tab-test" class="tab-content">
       <div class="panel-grid">
         <section class="card glass">
