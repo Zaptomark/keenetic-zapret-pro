@@ -347,13 +347,32 @@ menu_healthy() {
         printf "  Oturumlar    : %s / %s (Conntrack)\n" "${_ctcur:-0}" "${_ctmax:-0}"
         printf "  Anlık Ping   : 1.1.1.1 -> ${GREEN}%s${NC} | 8.8.8.8 -> ${GREEN}%s${NC}\n\n" "${_pcf:--}" "${_pgg:--}"
         echo " [1] İstatistikleri Yenile"
-        echo " [2] Healthy Modülünü Kaldır"
+        echo " [2] Canlı İzleme Modu (2sn Oto-Yenile — Çıkış: Ctrl+C)"
+        echo " [3] Healthy Modülünü Kaldır"
         echo " [0] Geri"
         printf "\n  Seçiminiz: "
         read -r hc
         case "$hc" in
             1) menu_healthy; return 0 ;;
             2)
+                trap 'return 0' INT
+                while true; do
+                    clear 2>/dev/null || true
+                    _hj="$("$ZPRO_HEALTHY" metrics-json 2>/dev/null)"
+                    _l1="$(printf '%s' "$_hj" | sed -n 's/.*"load1":"\([^"]*\)".*/\1/p')"
+                    _mused="$(printf '%s' "$_hj" | sed -n 's/.*"used_mb":\([0-9]*\).*/\1/p' | head -n1)"
+                    _mtot="$(printf '%s' "$_hj" | sed -n 's/.*"memory":{"total_mb":\([0-9]*\).*/\1/p')"
+                    _dpct="$(printf '%s' "$_hj" | sed -n 's/.*"pct":\([0-9]*\).*/\1/p')"
+                    _rxmb="$(printf '%s' "$_hj" | sed -n 's/.*"rx_mb":"\([^"]*\)".*/\1/p')"
+                    _txmb="$(printf '%s' "$_hj" | sed -n 's/.*"tx_mb":"\([^"]*\)".*/\1/p')"
+                    _pcf="$(printf '%s' "$_hj" | sed -n 's/.*"cloudflare":"\([^"]*\)".*/\1/p')"
+                    printf "${CYAN}${BOLD}=== CANLI İZLEME ($(date '+%H:%M:%S')) ===${NC}  ${GRAY}(Çıkış: Ctrl+C)${NC}\n\n"
+                    printf "  CPU Yük : ${YELLOW}%s${NC}  |  RAM : ${CYAN}%s / %s MB${NC}  |  Disk : ${CYAN}%%%s${NC}\n" "${_l1:-0}" "${_mused:-0}" "${_mtot:-0}" "${_dpct:-0}"
+                    printf "  WAN     : ↓ %s MB / ↑ %s MB  |  Ping : ${GREEN}%s${NC}\n" "${_rxmb:-0}" "${_txmb:-0}" "${_pcf:--}"
+                    sleep 2
+                done
+                ;;
+            3)
                 if confirm_yes "Healthy modülü kaldırılsın mı?" "h"; then
                     "$ZPRO_HEALTHY" remove
                 fi
@@ -416,7 +435,7 @@ show_menu() {
     printf "  DPI Profili  : ${YELLOW}%s${NC}\n" "$(pretty_profile "${DPI_PROFILE:-tt_fiber_ttl3}")"
     printf "  Filtreleme   : ${CYAN}%s${NC} (%s)\n" "$(pretty_filter "${FILTER_MODE:-none}")" "$_scope_lbl"
     printf "  Protokol/DNS : ${CYAN}%s${NC}  |  DNS: ${GREEN}%s${NC}\n" "$(pretty_quic "${QUIC_MODE:-tcp_force}")" "$_dns_lbl"
-    printf "  Healthy/Web  : %b  |  %b\n" "$_hlt_lbl" "$_web"
+    printf "  Healthy/Web  : %b  |  %b  |  Saat: ${GRAY}%s${NC}\n" "$_hlt_lbl" "$_web" "$(date '+%H:%M:%S' 2>/dev/null || echo '-')"
     printf "${GRAY}------------------------------------------------------------${NC}\n"
     printf "  ${BOLD}Yönetim & Yapılandırma${NC}\n"
     echo "   [1] İSS & DPI Profilini Değiştir"
