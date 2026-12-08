@@ -131,9 +131,9 @@ menu_isp() {
     esac
     if confirm_yes "Profil '$(pretty_profile "$_new")' olarak değiştirilsin mi?" "e"; then
         set_conf_val DPI_PROFILE "$_new"
-        printf "  ${CYAN}[INFO]${NC} Ayar uygulanıyor ve motor yeniden başlatılıyor...\n"
+        printf "  ${CYAN}[INFO]${NC} Ayar kaydedildi, Zapret servisi (nfqws2) yeniden başlatılıyor...\n"
         "$ZPRO_CORE" restart >/dev/null 2>&1
-        printf "  ${GREEN}[OK]${NC} Profil güncellendi ve aktif edildi!\n"
+        printf "  ${GREEN}[OK]${NC} Profil güncellendi ve Zapret servisi yeniden başlatıldı!\n"
     else
         printf "  ${YELLOW}[İPTAL]${NC} Değişiklik yapılmadı.\n"
     fi
@@ -176,9 +176,9 @@ menu_filter() {
         0) return 0 ;;
         *) printf "\n  ${RED}[HATA]${NC} Geçersiz seçim!\n"; pause_key; return 0 ;;
     esac
-    printf "  ${CYAN}[INFO]${NC} Ayar kaydediliyor ve servis yeniden başlatılıyor...\n"
+    printf "  ${CYAN}[INFO]${NC} Ayar kaydediliyor, Zapret servisi (nfqws2) yeniden başlatılıyor...\n"
     "$ZPRO_CORE" restart >/dev/null 2>&1
-    printf "  ${GREEN}[OK]${NC} %s olarak uygulandı!\n" "$_msg"
+    printf "  ${GREEN}[OK]${NC} %s uygulandı ve Zapret servisi yeniden başlatıldı!\n" "$_msg"
     pause_key
 }
 
@@ -201,8 +201,14 @@ menu_lists() {
                     printf "  ${YELLOW}[BİLGİ]${NC} %s zaten listede mevcut.\n" "$dom"
                 else
                     echo "$dom" >> "$USER_LIST"
-                    "$ZPRO_CORE" restart >/dev/null 2>&1
-                    printf "  ${GREEN}[OK]${NC} %s listeye eklendi ve uygulandı.\n" "$dom"
+                    [ -f "$ZPRO_CONF" ] && . "$ZPRO_CONF"
+                    if [ "${FILTER_MODE:-none}" != "none" ]; then
+                        printf "  ${CYAN}[INFO]${NC} Zapret servisi (nfqws2) yeniden başlatılıyor...\n"
+                        "$ZPRO_CORE" restart >/dev/null 2>&1
+                        printf "  ${GREEN}[OK]${NC} %s eklendi ve Zapret servisi yeniden başlatıldı.\n" "$dom"
+                    else
+                        printf "  ${GREEN}[OK]${NC} %s listeye eklendi (Global modda yeniden başlatma gerekmez).\n" "$dom"
+                    fi
                 fi
             else
                 printf "  ${RED}[HATA]${NC} Geçerli bir domain girmediniz.\n"
@@ -219,8 +225,14 @@ menu_lists() {
                     printf "  ${YELLOW}[BİLGİ]${NC} %s zaten Smart listede mevcut.\n" "$cip"
                 else
                     echo "$cip" >> "$ZPRO_CLIENTS"
-                    "$ZPRO_CORE" restart >/dev/null 2>&1
-                    printf "  ${GREEN}[OK]${NC} %s Smart Cihazlara eklendi ve uygulandı.\n" "$cip"
+                    [ -f "$ZPRO_CONF" ] && . "$ZPRO_CONF"
+                    if [ "${SCOPE_MODE:-global}" = "smart" ]; then
+                        printf "  ${CYAN}[INFO]${NC} Firewall kuralları güncelleniyor...\n"
+                        "$ZPRO_CORE" apply-firewall >/dev/null 2>&1
+                        printf "  ${GREEN}[OK]${NC} %s Smart Cihazlara eklendi (kesintisiz uygulandı).\n" "$cip"
+                    else
+                        printf "  ${GREEN}[OK]${NC} %s Smart listeye eklendi.\n" "$cip"
+                    fi
                 fi
             else
                 printf "  ${RED}[HATA]${NC} Geçerli bir IP girmediniz.\n"
@@ -473,8 +485,9 @@ while true; do
             read -r scmd
             case "$scmd" in
                 1)
+                    printf "  ${CYAN}[INFO]${NC} Zapret servisi (nfqws2) yeniden başlatılıyor...\n"
                     "$ZPRO_CORE" restart >/dev/null 2>&1
-                    printf "  ${GREEN}[OK]${NC} Servis yeniden başlatıldı.\n"
+                    printf "  ${GREEN}[OK]${NC} Zapret servisi yeniden başlatıldı.\n"
                     ;;
                 2)
                     "$ZPRO_CORE" start >/dev/null 2>&1

@@ -157,10 +157,10 @@ async function saveSettings() {
     has_custom: '1',
     custom_opt: document.getElementById('custom_opt').value
   };
-  showToast('Ayarlar uygulanıyor, nfqws2 yeniden başlatılıyor...');
+  showToast('Ayarlar kaydediliyor, Zapret servisi (nfqws2) yeniden başlatılıyor...');
   const res = await apiPost('save_settings', payload);
   if (res.ok) {
-    showToast('Ayarlar başarıyla kaydedildi!');
+    showToast('Ayarlar kaydedildi ve Zapret servisi yeniden başlatıldı!');
     refreshStatus(false);
   } else {
     showToast('Hata oluştu!', true);
@@ -172,9 +172,9 @@ document.querySelectorAll('input[name="filter_mode_radio"]').forEach(r => r.addE
 
 // Topbar Actions
 document.getElementById('btn-restart').addEventListener('click', async () => {
-  showToast('Zapret Pro yeniden başlatılıyor...');
+  showToast('Zapret servisi (nfqws2) yeniden başlatılıyor...');
   await apiPost('service', { cmd: 'restart' });
-  setTimeout(() => refreshStatus(false), 1200);
+  setTimeout(() => { showToast('Zapret servisi yeniden başlatıldı!'); refreshStatus(false); }, 1200);
 });
 
 document.getElementById('btn-stop').addEventListener('click', async () => {
