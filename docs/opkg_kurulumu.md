@@ -21,3 +21,9 @@ Keenetic Zapret Pro (ZPro) ve diğer Entware paketlerinin çalışabilmesi için
 1. **Yönetim → Kullanıcılar ve Erişim** sayfasından `admin` kullanıcısına tıklayın.
 2. **SSH** erişiminin açık olduğundan emin olun (varsayılan port: `22`).
 3. PuTTY ile `192.168.1.1` Port `22` üzerinden `admin` ile giriş yapıp `exec sh` yazdığınızda `#` satırına düşüyorsanız OPKG/Entware tamamen hazırdır.
+
+## 5. Sorunsuz Çalışma İçin Modem Ayarları Kontrol Listesi
+- **USB Formatı:** USB bellek kullanıyorsanız mutlaka **ext4** biçiminde formatlayın (FAT32/NTFS üzerinde Linux dosya izinleri çalışmaz).
+- **Dahili DNS Filtrelerini Kapatın:** Keenetic **İnternet Güvenliği** altındaki **SafeDNS, SkyDNS, Yandex.DNS** gibi dahili filtreleri kapalı konuma getirin; şifreli DNS olarak yalnızca Keenetic **DoH/DoT** veya **ZPro → Eklentiler & DNS** kullanın.
+- **IPv6:** İSS'nizden aktif IPv6 almıyorsanız ZPro içinde **IPv6 Desteği** kapalı kalsın.
+- **OPKG Otomatik Başlatma:** **Yönetim → OPKG** sayfasında başlangıç betiğinin (`/opt/etc/init.d/rc.unslung`) etkin olduğundan emin olun; böylece modem elektrik kesintisinden sonra yeniden açıldığında ZPro otomatik başlar.

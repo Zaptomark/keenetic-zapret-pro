@@ -62,10 +62,11 @@ Detaylı anlatım için **[Adım Adım OPKG Kurulum Rehberi](docs/opkg_kurulumu.
    ```
 4. Sihirbazda **İSS**, **Filtreleme Modu** ve **Web Arayüzü (`E/h`)** tercihlerinizi seçin.
 
-### Adım 3: Şifreli DNS (DoH) Ayarı
-Kurulum sonrası şifreli DNS kullanmak için iki seçeneğiniz vardır:
-- **Kolay Yol (Önerilen):** ZPro Web Panelindeki **Eklentiler & DNS** sekmesinden (veya `zpro` → `[4]`) tek tıkla **Cloudflare** / **AdGuard** / **Quad9** kurun.
-- **Keenetic Arayüzü:** Alternatif olarak modem arayüzünden **Ağ Kuralları → DNS** altından DoH/DoT ekleyebilirsiniz.
+### Adım 3: Şifreli DNS (DoH) ve Modem Çakışma Kontrolü
+Kurulum sonrası sistemin **%100 sorunsuz** çalışması için şu 3 ayarı mutlaka doğrulayın:
+- **Şifreli DNS (Zorunlu):** ZPro Web Panelindeki **Eklentiler & DNS** sekmesinden (veya `zpro` → `[4]`) tek tıkla **Cloudflare (`1.1.1.1`)** / **AdGuard** / **Quad9** kurun *(veya Keenetic **Ağ Kuralları → DNS** altından DoH/DoT ekleyip İSS DNS'ini kapatın)*.
+- **Dahili Filtreleri Kapatın:** Keenetic arayüzündeki **SafeDNS, SkyDNS, Yandex.DNS** gibi dahili DNS filtreleri açıksa kapatın (ZPro DNS eklentisiyle çakışmaması için).
+- **USB Bellek Kullanıyorsanız:** Diskin **ext4** formatında olduğundan emin olun (FAT32/NTFS üzerinde OPKG izinleri çalışmaz). Dahili depolama kullanıyorsanız ek işleme gerek yoktur.
 
 ---
 

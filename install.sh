@@ -156,6 +156,7 @@ install_zpro_files() {
     fi
 
     chmod +x "${INSTALL_DIR}/scripts/"*.sh "${INSTALL_DIR}/web/cgi-bin/api.cgi"
+    chmod -R a+rX "${ZAPRET_DIR}/lua" "${ZAPRET_DIR}/ipset" "${INSTALL_DIR}/lists" 2>/dev/null || true
     ln -sf "${INSTALL_DIR}/scripts/zpro-cli.sh" /opt/bin/zpro
     ln -sf "${INSTALL_DIR}/scripts/zpro-cli.sh" /opt/bin/zapret-pro
 
