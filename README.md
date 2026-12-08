@@ -63,7 +63,10 @@ flowchart LR
 ## Hiç Bilmeyenler İçin Sıfırdan Kurulum Rehberi
 
 ### Gerekenler
-- Bir adet **Keenetic modem**
+- **OPKG (Entware) destekli bir Keenetic modem/router** *(Keenetic OS 4.x / 5.x önerilir — yalnızca Keenetic cihazlar içindir; TP-Link, Zyxel vb. diğer markalarda çalışmaz)*:
+  - **Dahili Depolamalı Modeller (USB gerekmez):** Hopper, Hopper DSL, Hero, Titan, Peak, Challenger, Giant vb. *(~100 MB+ dahili depolaması olan güncel modeller)*.
+  - **USB Portlu Modeller (`ext4` USB bellek ile):** Extra DSL, Viva, Giga, Ultra, Omni DSL vb.
+  - **Desteklemeyen Modeller:** USB portu bulunmayan ve dahili belleği yetersiz giriş seviyesi modellerde *(örn. Start, Lite, Air)* OPKG desteği olmadığı için **kurulamaz**.
 - Bilgisayarınızda ücretsiz **[PuTTY](https://www.putty.org/)** programı *(sadece kurulum sırasında 1 dakikalığına gerekir)*
 
 ---
