@@ -43,7 +43,7 @@ flowchart LR
 <img src="docs/images/logs-rich.jpg" width="840" alt="Sistem Logları">
 
 ### PuTTY Terminal Menüsü (`zpro`)
-<img src="docs/images/cli.png" width="620" alt="PuTTY zpro Menüsü">
+<img src="docs/images/cli-menu.png" width="620" alt="PuTTY zpro Menüsü">
 
 ---
 
