@@ -342,7 +342,7 @@ menu_healthy() {
         printf "  CPU & Yük    : ${YELLOW}%s / %s / %s${NC} (%s Çekirdek)\n" "${_l1:-0}" "${_l5:-0}" "${_l15:-0}" "${_cores:-1}"
         printf "  RAM Durumu   : ${CYAN}%s / %s MB${NC} (Boş: %s MB)\n" "${_mused:-0}" "${_mtot:-0}" "${_mfree:-0}"
         printf "  Disk (/opt)  : ${CYAN}%%%s Kullanımda${NC} (Toplam: %s MB)\n" "${_dpct:-0}" "${_dtot:-0}"
-        printf "  Sıcaklık     : %s  |  Çalışma Süresi: %s\n" "${_temp:--}" "${_up:--}"
+        printf "  Açık Kalma   : %s\n" "${_up:--}"
         printf "  WAN (%s)    : İndirme %s MB / Yükleme %s MB\n" "${_wan:-wan}" "${_rxmb:-0}" "${_txmb:-0}"
         printf "  Oturumlar    : %s / %s (Conntrack)\n" "${_ctcur:-0}" "${_ctmax:-0}"
         printf "  Anlık Ping   : 1.1.1.1 -> ${GREEN}%s${NC} | 8.8.8.8 -> ${GREEN}%s${NC}\n\n" "${_pcf:--}" "${_pgg:--}"
@@ -403,13 +403,8 @@ show_menu() {
         [ "${HEALTHY_ENABLED:-0}" = "1" ] && _hlt_lbl="${GREEN}Aktif (Watchdog)${NC}"
     fi
     _dpct="$(df -m /opt 2>/dev/null | awk 'NR==2{print $5}' | tr -d '%')"
-    _temp="-"
-    for tz in /sys/class/thermal/thermal_zone*/temp; do
-        if [ -r "$tz" ]; then
-            _rt="$(cat "$tz" 2>/dev/null | tr -cd '0-9')"
-            [ -n "$_rt" ] && [ "$_rt" -gt 1000 ] 2>/dev/null && { _temp="$((_rt / 1000))°C"; break; }
-        fi
-    done
+    _duse="$(df -m /opt 2>/dev/null | awk 'NR==2{print $3}')"
+    _dtot="$(df -m /opt 2>/dev/null | awk 'NR==2{print $2}')"
 
     printf "${CYAN}${BOLD}"
     echo "============================================================"
@@ -417,7 +412,7 @@ show_menu() {
     echo "============================================================"
     printf "${NC}"
     printf "  Motor Durumu : %b  |  WAN: ${CYAN}%s${NC}\n" "$_st" "${_wan_if:-eth3}"
-    printf "  Modem Yükü   : ${YELLOW}CPU %s${NC} | RAM: ${CYAN}%s/%sMB (%%%s)${NC} | Disk: ${CYAN}%%%s${NC} | Isı: %s\n" "$_load1" "$_mused" "$_mtot" "$_mpct" "${_dpct:-0}" "$_temp"
+    printf "  Modem Yükü   : ${YELLOW}CPU %s${NC} | RAM: ${CYAN}%s/%sMB (%%%s)${NC} | Disk: ${CYAN}%s/%sMB (%%%s)${NC}\n" "$_load1" "$_mused" "$_mtot" "$_mpct" "${_duse:-0}" "${_dtot:-0}" "${_dpct:-0}"
     printf "  DPI Profili  : ${YELLOW}%s${NC}\n" "$(pretty_profile "${DPI_PROFILE:-tt_fiber_ttl3}")"
     printf "  Filtreleme   : ${CYAN}%s${NC} (%s)\n" "$(pretty_filter "${FILTER_MODE:-none}")" "$_scope_lbl"
     printf "  Protokol/DNS : ${CYAN}%s${NC}  |  DNS: ${GREEN}%s${NC}\n" "$(pretty_quic "${QUIC_MODE:-tcp_force}")" "$_dns_lbl"
@@ -441,12 +436,25 @@ show_menu() {
     echo "   [11] Zapret Pro'yu Sistemden Kaldır"
     echo "   [0] Çıkış"
     printf "${GRAY}------------------------------------------------------------${NC}\n"
-    printf "  Seçiminiz [0-11]: "
+    printf "  Seçiminiz [0-11] ${GRAY}(Canlı yenilenir)${GRAY}: ${NC}"
 }
 
 while true; do
     show_menu
-    read -r choice
+    choice=""
+    _t0="$(date +%s 2>/dev/null || echo 0)"
+    read -r -t 3 choice 2>/dev/null
+    _rc=$?
+    _t1="$(date +%s 2>/dev/null || echo 0)"
+    if [ "$_rc" -ne 0 ] && [ -z "$choice" ]; then
+        # Zaman aşımıysa (en az 2 sn beklediyse) canlı yenile; aksi halde normal read
+        if [ $((_t1 - _t0)) -ge 2 ]; then
+            continue
+        else
+            read -r choice
+        fi
+    fi
+    [ -z "$choice" ] && continue
     case "$choice" in
         1) menu_isp ;;
         2) menu_filter ;;

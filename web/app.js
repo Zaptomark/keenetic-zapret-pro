@@ -671,8 +671,7 @@ async function loadHealthy() {
     document.getElementById('h-ct-live').textContent = `${h.network.conntrack_cur} / ${h.network.conntrack_max} Oturum`;
     renderSpark('chart-cpu', histCpu);
 
-    document.getElementById('h-temp').textContent = h.temp || 'Desteklenmiyor';
-    document.getElementById('h-uptime').textContent = `Açık Kalma: ${h.uptime}`;
+    document.getElementById('h-uptime').textContent = h.uptime || '-';
 
     if (h.ping) {
       document.getElementById('h-ping').textContent = `${h.ping.cloudflare}`;
