@@ -643,8 +643,8 @@ function startHealthyLoop() {
   if (healthyTimer || !healthyLive) return;
   healthyTimer = setInterval(() => {
     const tab = document.getElementById('tab-healthy');
-    if (tab && tab.classList.contains('active') && healthyLive) loadHealthy();
-  }, 3000);
+    if (tab && tab.classList.contains('active') && healthyLive && !document.hidden) loadHealthy();
+  }, 4000);
 }
 
 function stopHealthyLoop() {
@@ -678,6 +678,32 @@ document.getElementById('btn-healthy-remove').addEventListener('click', async ()
 
 document.getElementById('btn-healthy-refresh').addEventListener('click', loadHealthy);
 
+// Auto Blockcheck
+document.getElementById('btn-auto-bc').addEventListener('click', async () => {
+  const dom = (document.getElementById('bc-domain').value || 'discord.com').trim();
+  const box = document.getElementById('bc-result');
+  box.classList.remove('hidden');
+  box.innerHTML = `⏳ <strong>${dom}</strong> için 5 farklı DPI stratejisi test ediliyor (yaklaşık 10-15 sn)...`;
+  try {
+    const res = await apiGet({ action: 'auto_blockcheck', domain: dom });
+    const rows = (res.results || []).map(r => `
+      <div class="health-row">
+        <span>${r.ok ? '✅' : '❌'} ${r.name}</span>
+        <span style="color:var(--muted)">HTTP ${r.code} • ${r.time}s</span>
+      </div>
+    `).join('');
+    if (res.ok) {
+      box.innerHTML = `<div style="color:var(--accent);font-weight:700;margin-bottom:6px;">🏆 En Hızlı: ${res.best_name} (${res.best_time}s) — Otomatik Uygulandı!</div>${rows}`;
+      showToast(`${res.best_name} uygulandı!`);
+      refreshStatus(true);
+    } else {
+      box.innerHTML = `<div style="color:#f87171;font-weight:700;margin-bottom:6px;">❌ ${res.error || 'Uygun parametre bulunamadı.'}</div>${rows}`;
+    }
+  } catch (e) {
+    box.innerHTML = '❌ Blockcheck çalıştırılırken bağlantı hatası oluştu.';
+  }
+});
+
 // Init
 refreshStatus(true);
-setInterval(() => refreshStatus(false), 6000);
+setInterval(() => { if (!document.hidden) refreshStatus(false); }, 10000);

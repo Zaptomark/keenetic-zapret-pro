@@ -155,6 +155,11 @@ EOF
         "$ZPRO_CORE" test-domain "$_dom"
         ;;
 
+    auto_blockcheck)
+        _dom="$(get_param domain)"
+        "$ZPRO_CORE" auto-blockcheck "${_dom:-discord.com}" json
+        ;;
+
     lan_devices)
         "$ZPRO_CORE" lan-devices
         ;;

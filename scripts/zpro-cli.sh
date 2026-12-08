@@ -97,8 +97,9 @@ menu_isp() {
     echo " [6] Vodafone Net — UnixEOL + TTL4"
     echo " [7] Agresif Mod (Tüm İSS'ler İçin Sıkı DPI Çözümü)"
     echo " [8] Geçiş Modu (Bypass Geçici Kapalı)"
+    echo " [9] Otomatik Blockcheck (En İyi Parametreyi Kendisi Bulsun)"
     echo " [0] Ana Menüye Dön"
-    printf "\n  Seçiminiz [0-8]: "
+    printf "\n  Seçiminiz [0-9]: "
     read -r p
     _new=""
     case "$p" in
@@ -110,6 +111,14 @@ menu_isp() {
         6) _new="vodafone" ;;
         7) _new="tt_aggressive" ;;
         8) _new="passthrough" ;;
+        9)
+            printf "\n  Test edilecek domain (Enter = discord.com): "
+            read -r bdom
+            echo ""
+            "$ZPRO_CORE" auto-blockcheck "${bdom:-discord.com}" cli
+            pause_key
+            return 0
+            ;;
         0) return 0 ;;
         *) printf "\n  ${RED}[HATA]${NC} Geçersiz seçim!\n"; pause_key; return 0 ;;
     esac

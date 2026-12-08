@@ -196,10 +196,10 @@ DISABLE_IPV6=${_dis_v6}
 NFQWS2_ENABLE=1
 NFQWS2_PORTS_TCP=80,443
 NFQWS2_PORTS_UDP=443
-NFQWS2_TCP_PKT_OUT=8
-NFQWS2_TCP_PKT_IN=4
-NFQWS2_UDP_PKT_OUT=4
-NFQWS2_UDP_PKT_IN=3
+NFQWS2_TCP_PKT_OUT=6
+NFQWS2_TCP_PKT_IN=2
+NFQWS2_UDP_PKT_OUT=3
+NFQWS2_UDP_PKT_IN=2
 NFQWS2_OPT="${_opt}"
 EOF
 }
@@ -273,16 +273,16 @@ apply_firewall() {
     _src_match=""
     [ "$SCOPE_MODE" = "smart" ] && _src_match="-m set --match-set zpro_clients src"
 
-    # TCP 80, 443 (sadece ilk 10 paket nfqws2'ye gider, kalan 1000Mbps akış çekirdekten geçer!)
-    iptables -t mangle -A ZPRO_OUT -o "$_wan" $_src_match -p tcp -m multiport --dports 80,443 -m connbytes --connbytes 1:10 --connbytes-dir original --connbytes-mode packets -j NFQUEUE --queue-num "$NFQ_NUM" --queue-bypass 2>/dev/null || \
+    # TCP 80, 443 (sadece ilk 6 paket nfqws2'ye gider, kalan 1000Mbps akış çekirdekten geçer!)
+    iptables -t mangle -A ZPRO_OUT -o "$_wan" $_src_match -p tcp -m multiport --dports 80,443 -m connbytes --connbytes 1:6 --connbytes-dir original --connbytes-mode packets -j NFQUEUE --queue-num "$NFQ_NUM" --queue-bypass 2>/dev/null || \
     iptables -t mangle -A ZPRO_OUT -o "$_wan" $_src_match -p tcp -m multiport --dports 80,443 -j NFQUEUE --queue-num "$NFQ_NUM" --queue-bypass
 
-    # Gelen SYN-ACK / RST paketleri (autohostlist tespiti için ilk 4 paket)
-    iptables -t mangle -A ZPRO_IN -i "$_wan" -p tcp -m multiport --sports 80,443 -m connbytes --connbytes 1:4 --connbytes-dir reply --connbytes-mode packets -j NFQUEUE --queue-num "$NFQ_NUM" --queue-bypass 2>/dev/null || true
+    # Gelen SYN-ACK / RST paketleri (sadece ilk 2 paket — minimum CPU yükü)
+    iptables -t mangle -A ZPRO_IN -i "$_wan" -p tcp -m multiport --sports 80,443 -m connbytes --connbytes 1:2 --connbytes-dir reply --connbytes-mode packets -j NFQUEUE --queue-num "$NFQ_NUM" --queue-bypass 2>/dev/null || true
 
     # Eğer QUIC bypass seçiliyse UDP 443'ü de NFQUEUE'ya yönlendir
     if [ "$QUIC_MODE" = "bypass" ]; then
-        iptables -t mangle -A ZPRO_OUT -o "$_wan" $_src_match -p udp --dport 443 -m connbytes --connbytes 1:6 --connbytes-dir original --connbytes-mode packets -j NFQUEUE --queue-num "$NFQ_NUM" --queue-bypass 2>/dev/null || \
+        iptables -t mangle -A ZPRO_OUT -o "$_wan" $_src_match -p udp --dport 443 -m connbytes --connbytes 1:4 --connbytes-dir original --connbytes-mode packets -j NFQUEUE --queue-num "$NFQ_NUM" --queue-bypass 2>/dev/null || \
         iptables -t mangle -A ZPRO_OUT -o "$_wan" $_src_match -p udp --dport 443 -j NFQUEUE --queue-num "$NFQ_NUM" --queue-bypass
     fi
 
@@ -453,6 +453,101 @@ test_domain() {
         "$_ok" "$_clean_dom" "${_dns_ip:-Bilinmiyor}" "${_code:-000}" "${_time:-0}" "$_reason"
 }
 
+auto_blockcheck() {
+    # $1 = target domain (default: discord.com), $2 = "json" | "cli"
+    _target="$(printf '%s' "${1:-discord.com}" | tr -cd 'a-zA-Z0-9.-')"
+    [ -z "$_target" ] && _target="discord.com"
+    _fmt="${2:-cli}"
+
+    load_conf
+    _lua_args=""
+    [ -f "${ZAPRET_DIR}/lua/zapret-lib.lua" ] && _lua_args="--lua-init=@${ZAPRET_DIR}/lua/zapret-lib.lua"
+    [ -f "${ZAPRET_DIR}/lua/zapret-antidpi.lua" ] && _lua_args="${_lua_args} --lua-init=@${ZAPRET_DIR}/lua/zapret-antidpi.lua"
+    [ -f "${ZAPRET_DIR}/lua/zapret-auto.lua" ] && _lua_args="${_lua_args} --lua-init=@${ZAPRET_DIR}/lua/zapret-auto.lua"
+
+    _best_opt=""
+    _best_name=""
+    _best_time="999"
+    _results_json=""
+    _first=1
+
+    load_kmods
+    apply_firewall
+
+    _try_strat() {
+        _sname="$1"
+        _sopt="$2"
+        killall nfqws2 2>/dev/null || true
+        "$NFQWS_BIN" --daemon --qnum="$NFQ_NUM" --dpi-desync-fwmark="$ZPRO_MARK" $_lua_args $_sopt >/dev/null 2>&1 || \
+        "$NFQWS_BIN" --daemon --qnum="$NFQNUM" $_lua_args $_sopt >/dev/null 2>&1 || true
+
+        _r="$(curl -sI -m 3 -w '%{http_code}|%{time_total}' -o /dev/null "https://${_target}/" 2>/dev/null || echo "000|9")"
+        _c="${_r%%|*}"
+        _t="${_r##*|}"
+        _ok="false"
+        if [ "$_c" != "000" ] && [ -n "$_c" ]; then
+            _ok="true"
+            _is_faster="$(awk -v a="$_t" -v b="$_best_time" 'BEGIN{print (a+0 < b+0) ? 1 : 0}')"
+            if [ "$_is_faster" = "1" ]; then
+                _best_time="$_t"
+                _best_opt="$_sopt"
+                _best_name="$_sname"
+            fi
+        fi
+
+        if [ "$_fmt" = "cli" ]; then
+            if [ "$_ok" = "true" ]; then
+                printf "  [OK]   %-32s -> HTTP %s (%s sn)\n" "$_sname" "$_c" "$_t"
+            else
+                printf "  [YOK]  %-32s -> Yanıt yok\n" "$_sname"
+            fi
+        else
+            _item="{\"name\":\"${_sname}\",\"ok\":${_ok},\"code\":\"${_c}\",\"time\":\"${_t}\"}"
+            if [ "$_first" = "1" ]; then
+                _results_json="${_item}"
+                _first=0
+            else
+                _results_json="${_results_json},${_item}"
+            fi
+        fi
+    }
+
+    [ "$_fmt" = "cli" ] && echo "[INFO] '${_target}' için en hızlı DPI parametresi aranıyor..."
+
+    _try_strat "Multisplit (Minimum Yük)" "--filter-tcp=80 --filter-l7=http --payload=http_req --lua-desync=http_hostcase:spell=hoSt --new --filter-tcp=443 --filter-l7=tls --payload=tls_client_hello --lua-desync=multisplit:pos=1,sniext+1:seqovl=1"
+    _try_strat "TTL3 Fake + Multisplit" "--filter-tcp=80 --filter-l7=http --payload=http_req --lua-desync=fake:blob=fake_default_http:ip_ttl=3:repeats=1 --new --filter-tcp=443 --filter-l7=tls --payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:ip_ttl=3:repeats=1 --lua-desync=multisplit:pos=1,sniext+1"
+    _try_strat "TTL2 Fake (Klasik)" "--filter-tcp=80 --filter-l7=http --payload=http_req --lua-desync=fake:blob=fake_default_http:ip_ttl=2:repeats=1 --new --filter-tcp=443 --filter-l7=tls --payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:ip_ttl=2:repeats=1"
+    _try_strat "TTL6 Fake + Multisplit" "--filter-tcp=80 --filter-l7=http --payload=http_req --lua-desync=http_hostcase:spell=hoSt --new --filter-tcp=443 --filter-l7=tls --payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:ip_ttl=6:repeats=1 --lua-desync=multisplit:pos=1,sniext+1"
+    _try_strat "Multidisorder + Seqovl" "--filter-tcp=80 --filter-l7=http --payload=http_req --lua-desync=http_unixeol --new --filter-tcp=443 --filter-l7=tls --payload=tls_client_hello --lua-desync=multidisorder:pos=2,sniext+1:seqovl=1"
+
+    if [ -n "$_best_opt" ]; then
+        DPI_PROFILE="custom"
+        CUSTOM_OPT="$_best_opt"
+        save_conf
+        stop_nfqws
+        start_nfqws
+        log_msg "Auto-Blockcheck başarılı: $_best_name (${_best_time}sn) uygulandı."
+        if [ "$_fmt" = "cli" ]; then
+            echo ""
+            echo "[OK] En hızlı strateji bulundu ve uygulandı: $_best_name (${_best_time} sn)"
+        else
+            _safe_opt="$(printf '%s' "$_best_opt" | sed 's/\\/\\\\/g; s/"/\\"/g')"
+            printf '{"ok":true,"best_name":"%s","best_time":"%s","best_opt":"%s","results":[%s]}\n' \
+                "$_best_name" "$_best_time" "$_safe_opt" "$_results_json"
+        fi
+    else
+        # Eski profili geri yükle
+        stop_nfqws
+        start_nfqws
+        if [ "$_fmt" = "cli" ]; then
+            echo ""
+            echo "[HATA] Hiçbir strateji '${_target}' için yanıt alamadı. DNS (DoH) ayarınızı kontrol edin."
+        else
+            printf '{"ok":false,"error":"Hiçbir strateji yanıt alamadı. DNS (DoH) ayarınızı kontrol edin.","results":[%s]}\n' "$_results_json"
+        fi
+    fi
+}
+
 lan_devices_json() {
     printf '{"ok":true,"devices":['
     _first=1
@@ -565,6 +660,7 @@ case "${1:-}" in
     lan-devices)    lan_devices_json ;;
     health-check)   health_check_json ;;
     factory-reset)  factory_reset ;;
+    auto-blockcheck) auto_blockcheck "${2:-discord.com}" "${3:-cli}" ;;
     test-domain)    test_domain "${2:-}" ;;
     update)         self_update ;;
     *)
