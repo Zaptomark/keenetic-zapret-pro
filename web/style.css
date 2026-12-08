@@ -301,6 +301,20 @@ body {
   padding: 14px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   font-size: 0.78rem; color: var(--log-text); max-height: 460px; overflow: auto; white-space: pre-wrap;
 }
+.log-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+.log-toolbar .input { flex: 1; min-width: 200px; }
+.log-box-rich {
+  background: var(--log-bg); border: 1px solid var(--glass-border); border-radius: 12px;
+  padding: 8px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.78rem; color: var(--log-text); max-height: 460px; overflow: auto;
+}
+.log-row { display: flex; gap: 10px; padding: 5px 8px; border-radius: 6px; align-items: baseline; }
+.log-row:nth-child(even) { background: rgba(255,255,255,0.025); }
+.log-ts { color: #64748b; flex-shrink: 0; font-size: 0.73rem; }
+.log-msg { word-break: break-word; }
+.log-err .log-msg { color: #f87171; font-weight: 600; }
+.log-ok  .log-msg { color: #34d399; }
+.log-dns .log-msg { color: #38bdf8; }
 
 .hidden { display: none !important; }
 

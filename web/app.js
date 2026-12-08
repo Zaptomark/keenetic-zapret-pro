@@ -367,32 +367,93 @@ document.querySelectorAll('.chip').forEach(c => {
 document.getElementById('btn-health-check').addEventListener('click', async () => {
   const box = document.getElementById('health-result');
   box.classList.remove('hidden');
-  box.innerHTML = '⏳ 5 platform ve DNS tutarlılığı test ediliyor (yaklaşık 5 sn)...';
-  const res = await apiGet({ action: 'health_check' });
-  const rows = (res.results || []).map(r => `
-    <div class="health-row">
-      <span>${r.ok ? '✅' : '❌'} ${r.domain}</span>
-      <span style="color:var(--muted)">HTTP ${r.code} • ${r.time}s</span>
-    </div>
-  `).join('');
-  box.innerHTML = `
-    <div class="health-score">Skor: ${res.score} / ${res.total} ${res.dns_ok ? '• DNS OK' : '• DNS Uyarı'}</div>
-    ${rows}
-  `;
+  box.innerHTML = '⏳ 7 platform ve DNS tutarlılığı test ediliyor (yaklaşık 5-7 sn)...';
+  try {
+    const res = await apiGet({ action: 'health_check' });
+    const rows = (res.results || []).map(r => {
+      const codeNum = parseInt(r.code || '0', 10);
+      const statusTxt = r.ok ? (codeNum >= 300 && codeNum < 400 ? `${r.code} Yönlendirme` : `${r.code} OK`) : 'Erişilemedi';
+      return `
+        <div class="health-row">
+          <span>${r.ok ? '✅' : '❌'} <strong>${r.domain}</strong> <small style="color:var(--muted)">(${r.dns || '-'})</small></span>
+          <span style="color:${r.ok ? 'var(--accent)' : '#f87171'};font-weight:600;">${statusTxt} • ${r.time}s</span>
+        </div>
+      `;
+    }).join('');
+    box.innerHTML = `
+      <div class="health-score">Skor: ${res.score} / ${res.total} &bull; Ort: ${res.avg_time || '0'}s</div>
+      <div style="font-size:0.8rem;color:var(--muted);margin-bottom:10px;">
+        DNS Durumu: <strong style="color:${res.dns_ok ? 'var(--accent)' : '#f87171'}">${res.dns_ok ? 'Sağlıklı (' + res.dns_sample + ')' : 'DNS Çözümleme Hatası'}</strong>
+      </div>
+      ${rows}
+    `;
+  } catch (e) {
+    box.innerHTML = '❌ Sağlık testi çalıştırılırken hata oluştu.';
+  }
 });
 
-// Logs
+// Logs (Searchable & Color-Coded)
+let rawLogLines = [];
+let logFilter = 'all';
+
+function renderLogs() {
+  const box = document.getElementById('log-box');
+  const q = (document.getElementById('log-search')?.value || '').trim().toLowerCase();
+  const filtered = rawLogLines.filter(line => {
+    const low = line.toLowerCase();
+    if (logFilter === 'err' && !low.includes('hata') && !low.includes('error') && !low.includes('fail')) return false;
+    if (logFilter === 'dns' && !low.includes('dns')) return false;
+    if (logFilter === 'wd' && !low.includes('watchdog')) return false;
+    if (q && !low.includes(q)) return false;
+    return true;
+  });
+  if (!filtered.length) {
+    box.innerHTML = '<div style="padding:12px;color:var(--muted);">Eşleşen log kaydı bulunamadı.</div>';
+    return;
+  }
+  box.innerHTML = filtered.map(line => {
+    const m = line.match(/^\[([^\]]+)\]\s*(.*)$/);
+    const ts = m ? m[1] : '';
+    const msg = m ? m[2] : line;
+    const low = msg.toLowerCase();
+    let cls = '';
+    if (low.includes('hata') || low.includes('error') || low.includes('fail')) cls = 'log-err';
+    else if (low.includes('dns')) cls = 'log-dns';
+    else if (low.includes('başlatıldı') || low.includes('tamamlandı') || low.includes('ok')) cls = 'log-ok';
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return `<div class="log-row ${cls}">${ts ? `<span class="log-ts">${esc(ts)}</span>` : ''}<span class="log-msg">${esc(msg)}</span></div>`;
+  }).join('');
+  box.scrollTop = box.scrollHeight;
+}
+
 async function loadLogs() {
   const box = document.getElementById('log-box');
   try {
     const res = await apiGet({ action: 'logs' });
-    box.textContent = (res.lines && res.lines.length) ? res.lines.join('\n') : 'Henüz log kaydı yok.';
-    box.scrollTop = box.scrollHeight;
+    rawLogLines = res.lines || [];
+    renderLogs();
   } catch (e) {
     box.textContent = 'Loglar okunurken hata oluştu.';
   }
 }
+
 document.getElementById('btn-refresh-logs').addEventListener('click', loadLogs);
+document.getElementById('log-search').addEventListener('input', renderLogs);
+document.querySelectorAll('#log-filters .subtab-btn').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('#log-filters .subtab-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    logFilter = b.dataset.lflt;
+    renderLogs();
+  });
+});
+document.getElementById('btn-clear-logs').addEventListener('click', async () => {
+  if (!confirm('Tüm sistem logları temizlensin mi?')) return;
+  await apiPost('clear_logs');
+  rawLogLines = [];
+  renderLogs();
+  showToast('Loglar temizlendi.');
+});
 
 // Theme & Dark/Light Mode Customizer
 const THEMES = {

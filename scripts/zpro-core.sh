@@ -669,9 +669,11 @@ lan_devices_json() {
 health_check_json() {
     _score=0
     _total=7
+    _sum_t="0"
     printf '{"ok":true,"results":['
     _first=1
     for _dom in discord.com kick.com twitch.tv roblox.com pastebin.com wattpad.com youtube.com; do
+        _dip="$(nslookup "$_dom" 2>/dev/null | awk '/Address/ && !/127\.0\.0\.1/ && !/#53/{ip=$NF} END{print ip}')"
         _res="$(curl -sI -m 4 -w '%{http_code}|%{time_total}' -o /dev/null "https://${_dom}/" 2>/dev/null || echo "000|0")"
         _code="${_res%%|*}"
         _time="${_res##*|}"
@@ -679,19 +681,20 @@ health_check_json() {
         if [ "$_code" != "000" ] && [ -n "$_code" ]; then
             _ok="true"
             _score=$((_score + 1))
+            _sum_t="$(awk -v s="$_sum_t" -v t="$_time" 'BEGIN{printf "%.3f", s+t}')"
         fi
         if [ "$_first" = "1" ]; then
-            printf '{"domain":"%s","ok":%s,"code":"%s","time":"%s"}' "$_dom" "$_ok" "$_code" "$_time"
+            printf '{"domain":"%s","ok":%s,"code":"%s","time":"%s","dns":"%s"}' "$_dom" "$_ok" "$_code" "$_time" "${_dip:-Yok}"
             _first=0
         else
-            printf ',{"domain":"%s","ok":%s,"code":"%s","time":"%s"}' "$_dom" "$_ok" "$_code" "$_time"
+            printf ',{"domain":"%s","ok":%s,"code":"%s","time":"%s","dns":"%s"}' "$_dom" "$_ok" "$_code" "$_time" "${_dip:-Yok}"
         fi
     done
-    # DNS kontrolü: 1.1.1.1 üzerinden çözümleniyor mu
+    _avg="$(awk -v s="$_sum_t" -v sc="$_score" 'BEGIN{if(sc>0) printf "%.2f", s/sc; else print "0.00"}')"
     _dns_ok="false"
     _tt_ip="$(nslookup discord.com 2>/dev/null | awk '/Address/ && !/127\.0\.0\.1/ && !/#53/{ip=$NF} END{print ip}')"
     [ -n "$_tt_ip" ] && _dns_ok="true"
-    printf '],"score":%d,"total":%d,"dns_ok":%s}\n' "$_score" "$_total" "$_dns_ok"
+    printf '],"score":%d,"total":%d,"avg_time":"%s","dns_ok":%s,"dns_sample":"%s"}\n' "$_score" "$_total" "$_avg" "$_dns_ok" "${_tt_ip:-Bilinmiyor}"
 }
 
 factory_reset() {

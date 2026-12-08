@@ -261,6 +261,11 @@ EOF
         printf ']}\n'
         ;;
 
+    clear_logs)
+        : > "$ZPRO_LOG" 2>/dev/null || true
+        echo '{"ok":true}'
+        ;;
+
     update)
         if "$ZPRO_CORE" update >/dev/null 2>&1; then
             echo '{"ok":true}'
