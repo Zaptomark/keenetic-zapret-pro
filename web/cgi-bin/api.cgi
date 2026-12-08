@@ -168,6 +168,30 @@ EOF
         echo '{"ok":true}'
         ;;
 
+    dns_status)
+        "${ZPRO_DIR}/scripts/zpro-plugins.sh" status-json
+        ;;
+
+    dns_install)
+        _prov="$(get_param provider)"
+        _curl="$(get_param custom_url)"
+        _out="$("${ZPRO_DIR}/scripts/zpro-plugins.sh" install "$_prov" "$_curl" 2>&1)"
+        _rc=$?
+        _esc="$(printf '%s' "$_out" | tr -d '\000-\037\177' | sed 's/\\/\\\\/g; s/"/\\"/g')"
+        if [ "$_rc" -eq 0 ]; then
+            printf '{"ok":true,"msg":"%s"}\n' "$_esc"
+        else
+            printf '{"ok":false,"error":"%s"}\n' "$_esc"
+        fi
+        ;;
+
+    dns_remove)
+        _mode="$(get_param mode)"
+        _out="$("${ZPRO_DIR}/scripts/zpro-plugins.sh" remove "$_mode" 2>&1)"
+        _esc="$(printf '%s' "$_out" | tr -d '\000-\037\177' | sed 's/\\/\\\\/g; s/"/\\"/g')"
+        printf '{"ok":true,"msg":"%s"}\n' "$_esc"
+        ;;
+
     logs)
         printf '{"ok":true,"lines":['
         if [ -f "$ZPRO_LOG" ]; then

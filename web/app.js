@@ -124,6 +124,9 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
     document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
     btn.classList.add('active');
     document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+    if (btn.dataset.tab === 'plugins') {
+      loadDnsStatus();
+    }
     if (btn.dataset.tab === 'lists') {
       loadList(currentListType);
     }
@@ -436,6 +439,62 @@ document.querySelectorAll('.isp-chip').forEach(btn => {
       showToast(`${btn.textContent} profili seçildi — Kaydet'e basarak uygulayabilirsiniz.`);
     }
   });
+});
+
+// Plugins & Privacy DNS
+async function loadDnsStatus() {
+  try {
+    const s = await apiGet({ action: 'dns_status' });
+    document.getElementById('dns-sys-val').textContent = s.system_dns || 'Modem Varsayılanı';
+    document.getElementById('dns-active-val').textContent = (s.enabled === '1' && s.running) ? s.provider_name : 'Kapalı (Modem Varsayılanı)';
+    document.getElementById('dns-pkg-badge').textContent = s.pkg_installed ? 'https-dns-proxy Kurulu' : 'Paket Kurulu Değil';
+    if (s.custom_url) document.getElementById('custom-doh-url').value = s.custom_url;
+
+    const isOn = s.enabled === '1';
+    document.getElementById('btn-dns-disable').classList.toggle('hidden', !isOn);
+    document.getElementById('btn-dns-purge').classList.toggle('hidden', !s.pkg_installed);
+
+    document.querySelectorAll('.plugin-card').forEach(c => {
+      const active = isOn && c.dataset.prov === s.provider;
+      c.classList.toggle('active', active);
+      const b = c.querySelector('.pc-badge');
+      if (b) b.classList.toggle('hidden', !active);
+    });
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+window.installDnsPlugin = async function(provider) {
+  let customUrl = '';
+  if (provider === 'custom') {
+    customUrl = document.getElementById('custom-doh-url').value.trim();
+    if (!customUrl.startsWith('https://')) {
+      showToast('Geçerli bir https:// DoH adresi girin!', true);
+      return;
+    }
+  }
+  showToast('DNS eklentisi kuruluyor ve etkinleştiriliyor...');
+  const res = await apiPost('dns_install', { provider, custom_url: customUrl });
+  if (res.ok) {
+    showToast(res.msg || 'DNS eklentisi kuruldu!');
+    loadDnsStatus();
+  } else {
+    showToast(res.error || 'Kurulum başarısız!', true);
+  }
+};
+
+document.getElementById('btn-dns-disable').addEventListener('click', async () => {
+  showToast('DNS eklentisi kapatılıyor...');
+  await apiPost('dns_remove', { mode: '' });
+  loadDnsStatus();
+});
+
+document.getElementById('btn-dns-purge').addEventListener('click', async () => {
+  if (!confirm('https-dns-proxy paketi sistemden tamamen kaldırılsın mı?')) return;
+  showToast('Paket kaldırılıyor...');
+  await apiPost('dns_remove', { mode: 'purge' });
+  loadDnsStatus();
 });
 
 // Init

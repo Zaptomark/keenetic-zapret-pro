@@ -6,6 +6,7 @@
 PATH=/opt/sbin:/opt/bin:/usr/sbin:/usr/bin:/sbin:/bin
 ZPRO_DIR="/opt/zapret-pro"
 ZPRO_CORE="${ZPRO_DIR}/scripts/zpro-core.sh"
+ZPRO_PLUGINS="${ZPRO_DIR}/scripts/zpro-plugins.sh"
 ZPRO_CONF="${ZPRO_DIR}/config/zpro.conf"
 IPSET_DIR="/opt/zapret2/ipset"
 USER_LIST="${IPSET_DIR}/zapret-hosts-user.txt"
@@ -250,6 +251,51 @@ run_pretty_tests() {
     pause_key
 }
 
+menu_plugins() {
+    clear 2>/dev/null || true
+    _st_json="$("$ZPRO_PLUGINS" status-json 2>/dev/null)"
+    _sys_dns="$(printf '%s' "$_st_json" | sed -n 's/.*"system_dns":"\([^"]*\)".*/\1/p')"
+    _act_dns="$(printf '%s' "$_st_json" | sed -n 's/.*"provider_name":"\([^"]*\)".*/\1/p')"
+    _pkg="$(printf '%s' "$_st_json" | sed -n 's/.*"pkg_installed":\([a-z]*\).*/\1/p')"
+
+    printf "${CYAN}${BOLD}--- Eklentiler & Gizlilik DNS Merkezi ---${NC}\n\n"
+    printf "  Modem Varsayılan DNS : ${YELLOW}%s${NC}\n" "${_sys_dns:-Bilinmiyor}"
+    printf "  Aktif ZPro DNS       : ${GREEN}%s${NC}\n" "${_act_dns:-Yok}"
+    printf "  Paket (https-dns)    : %s\n\n" "$([ "$_pkg" = "true" ] && echo "Kurulu" || echo "Kurulu Değil")"
+    echo " [1] Cloudflare DoH (1.1.1.1 — Hızlı & Gizli)"
+    echo " [2] AdGuard DNS (Reklam & İzleyici Engelleyici)"
+    echo " [3] Quad9 DoH (9.9.9.9 — Güvenlik Odaklı)"
+    echo " [4] Mullvad DoH (Sıfır Kayıt Gizlilik)"
+    echo " [5] Cloudflare Aile (1.1.1.3 — Zararlı/Yetişkin Filtreli)"
+    echo " [6] Özel DoH URL (NextDNS / ControlD)"
+    echo " [7] Eklentiyi Devre Dışı Bırak (Varsayılana Dön)"
+    echo " [8] Paketi Sistemden Tamamen Kaldır"
+    echo " [0] Ana Menüye Dön"
+    printf "\n  Seçiminiz [0-8]: "
+    read -r dp
+    case "$dp" in
+        1) "$ZPRO_PLUGINS" install cloudflare ;;
+        2) "$ZPRO_PLUGINS" install adguard ;;
+        3) "$ZPRO_PLUGINS" install quad9 ;;
+        4) "$ZPRO_PLUGINS" install mullvad ;;
+        5) "$ZPRO_PLUGINS" install cloudflare_family ;;
+        6)
+            printf "  Özel DoH URL (https://...): "
+            read -r curl_url
+            [ -n "$curl_url" ] && "$ZPRO_PLUGINS" install custom "$curl_url"
+            ;;
+        7) "$ZPRO_PLUGINS" remove ;;
+        8)
+            if confirm_yes "https-dns-proxy paketi sistemden kaldırılsın mı?" "h"; then
+                "$ZPRO_PLUGINS" remove purge
+            fi
+            ;;
+        0) return 0 ;;
+        *) printf "\n  ${RED}[HATA]${NC} Geçersiz seçim!\n" ;;
+    esac
+    pause_key
+}
+
 show_menu() {
     clear 2>/dev/null || true
     [ -f "$ZPRO_CONF" ] && . "$ZPRO_CONF"
@@ -280,19 +326,20 @@ show_menu() {
     echo "   [1] İSS & DPI Profilini Değiştir"
     echo "   [2] Filtreleme, Kapsam ve QUIC Ayarları"
     echo "   [3] Listeye Domain veya Cihaz IP'si Ekle"
+    echo "   [4] Eklentiler & Gizlilik DNS Merkezi (Cloudflare, AdGuard...)"
     echo ""
     printf "  ${BOLD}Servis & Tanılama${NC}\n"
-    echo "   [4] Servisi Yönet (Yeniden Başlat / Başlat / Durdur)"
-    echo "   [5] Bağlantı & 5'li Sağlık Testi Yap"
-    echo "   [6] Sistem Kayıtlarını (Log) Görüntüle"
+    echo "   [5] Servisi Yönet (Yeniden Başlat / Başlat / Durdur)"
+    echo "   [6] Bağlantı & 5'li Sağlık Testi Yap"
+    echo "   [7] Sistem Kayıtlarını (Log) Görüntüle"
     echo ""
     printf "  ${BOLD}Sistem${NC}\n"
-    echo "   [7] GitHub Üzerinden Güncelle"
-    echo "   [8] Web Arayüzünü Aç / Kapat"
-    echo "   [9] Zapret Pro'yu Sistemden Kaldır"
+    echo "   [8] GitHub Üzerinden Güncelle"
+    echo "   [9] Web Arayüzünü Aç / Kapat"
+    echo "   [10] Zapret Pro'yu Sistemden Kaldır"
     echo "   [0] Çıkış"
     printf "${GRAY}------------------------------------------------------------${NC}\n"
-    printf "  Seçiminiz [0-9]: "
+    printf "  Seçiminiz [0-10]: "
 }
 
 while true; do
@@ -302,7 +349,8 @@ while true; do
         1) menu_isp ;;
         2) menu_filter ;;
         3) menu_lists ;;
-        4)
+        4) menu_plugins ;;
+        5)
             printf "\n  [1] Yeniden Başlat   [2] Başlat   [3] Durdur   [0] İptal : "
             read -r scmd
             case "$scmd" in
@@ -323,8 +371,8 @@ while true; do
             esac
             pause_key
             ;;
-        5) run_pretty_tests ;;
-        6)
+        6) run_pretty_tests ;;
+        7)
             echo ""
             printf "${CYAN}${BOLD}--- Son Sistem Kayıtları ---${NC}\n"
             if [ -s "${ZPRO_DIR}/logs/zpro.log" ]; then
@@ -334,7 +382,7 @@ while true; do
             fi
             pause_key
             ;;
-        7)
+        8)
             echo ""
             if confirm_yes "GitHub üzerinden güncelleme kontrol edilip uygulansın mı?" "e"; then
                 if "$ZPRO_CORE" update; then
@@ -349,7 +397,7 @@ while true; do
             fi
             pause_key
             ;;
-        8)
+        9)
             echo ""
             if pgrep -x lighttpd >/dev/null 2>&1; then
                 if confirm_yes "Web Arayüzü kapatılsın mı?" "e"; then
@@ -364,7 +412,7 @@ while true; do
             fi
             pause_key
             ;;
-        9)
+        10)
             echo ""
             if confirm_yes "UYARI: Zapret Pro sistemden tamamen kaldırılsın mı?" "h"; then
                 "$ZPRO_CORE" stop >/dev/null 2>&1
