@@ -138,6 +138,14 @@ metrics_json() {
     _dns_ok="false"; pgrep -f "https-dns-proxy" >/dev/null 2>&1 && _dns_ok="true"
 
     _uptime="$(awk '{d=int($1/86400); h=int(($1%86400)/3600); m=int(($1%3600)/60); printf "%dg %ds %dd", d, h, m}' /proc/uptime 2>/dev/null || echo "-")"
+    _kernel="$(uname -r 2>/dev/null || echo '-')"
+    _arch="$(uname -m 2>/dev/null || echo '-')"
+
+    # Anlık Ping (1.1.1.1 ve 8.8.8.8)
+    _ping_cf="$(ping -c 1 -W 1 1.1.1.1 2>/dev/null | sed -n 's/.*time=\([0-9.]*\).*/\1/p' | head -n1)"
+    _ping_gg="$(ping -c 1 -W 1 8.8.8.8 2>/dev/null | sed -n 's/.*time=\([0-9.]*\).*/\1/p' | head -n1)"
+    [ -n "$_ping_cf" ] && _ping_cf="${_ping_cf} ms" || _ping_cf="Zaman aşımı"
+    [ -n "$_ping_gg" ] && _ping_gg="${_ping_gg} ms" || _ping_gg="Zaman aşımı"
 
     cat <<EOF
 {
@@ -145,6 +153,14 @@ metrics_json() {
   "enabled": true,
   "watchdog": "${WATCHDOG_ENABLED}",
   "uptime": "${_uptime}",
+  "system": {
+    "kernel": "${_kernel}",
+    "arch": "${_arch}"
+  },
+  "ping": {
+    "cloudflare": "${_ping_cf}",
+    "google": "${_ping_gg}"
+  },
   "cpu": {
     "cores": ${_cores},
     "load1": "${_load1}",

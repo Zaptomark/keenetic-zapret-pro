@@ -197,23 +197,42 @@ EOF
         ;;
 
     healthy_status)
+        if [ ! -x "${ZPRO_DIR}/scripts/zpro-healthy.sh" ]; then
+            curl -fsSL "https://raw.githubusercontent.com/Zaptomark/keenetic-zapret-pro/main/scripts/zpro-healthy.sh" -o "${ZPRO_DIR}/scripts/zpro-healthy.sh" 2>/dev/null && chmod +x "${ZPRO_DIR}/scripts/zpro-healthy.sh" 2>/dev/null
+        fi
         if [ -x "${ZPRO_DIR}/scripts/zpro-healthy.sh" ]; then
             "${ZPRO_DIR}/scripts/zpro-healthy.sh" metrics-json
         else
-            echo '{"ok":false,"enabled":false}'
+            echo '{"ok":false,"enabled":false,"error":"zpro-healthy.sh modülü bulunamadı, Güncelle butonuna basın."}'
         fi
         ;;
 
     healthy_install)
+        if [ ! -x "${ZPRO_DIR}/scripts/zpro-healthy.sh" ]; then
+            curl -fsSL "https://raw.githubusercontent.com/Zaptomark/keenetic-zapret-pro/main/scripts/zpro-healthy.sh" -o "${ZPRO_DIR}/scripts/zpro-healthy.sh" 2>/dev/null && chmod +x "${ZPRO_DIR}/scripts/zpro-healthy.sh" 2>/dev/null
+        fi
+        if [ ! -x "${ZPRO_DIR}/scripts/zpro-healthy.sh" ]; then
+            echo '{"ok":false,"error":"zpro-healthy.sh indirilemedi! Lütfen önce üstten Güncelle butonuna basın."}'
+            exit 0
+        fi
         _out="$("${ZPRO_DIR}/scripts/zpro-healthy.sh" install 2>&1)"
+        _rc=$?
         _esc="$(printf '%s' "$_out" | tr -d '\000-\037\177' | sed 's/\\/\\\\/g; s/"/\\"/g')"
-        printf '{"ok":true,"msg":"%s"}\n' "$_esc"
+        if [ "$_rc" -eq 0 ]; then
+            printf '{"ok":true,"msg":"%s"}\n' "$_esc"
+        else
+            printf '{"ok":false,"error":"%s"}\n' "$_esc"
+        fi
         ;;
 
     healthy_remove)
-        _out="$("${ZPRO_DIR}/scripts/zpro-healthy.sh" remove 2>&1)"
-        _esc="$(printf '%s' "$_out" | tr -d '\000-\037\177' | sed 's/\\/\\\\/g; s/"/\\"/g')"
-        printf '{"ok":true,"msg":"%s"}\n' "$_esc"
+        if [ -x "${ZPRO_DIR}/scripts/zpro-healthy.sh" ]; then
+            _out="$("${ZPRO_DIR}/scripts/zpro-healthy.sh" remove 2>&1)"
+            _esc="$(printf '%s' "$_out" | tr -d '\000-\037\177' | sed 's/\\/\\\\/g; s/"/\\"/g')"
+            printf '{"ok":true,"msg":"%s"}\n' "$_esc"
+        else
+            echo '{"ok":false,"error":"Modül bulunamadı."}'
+        fi
         ;;
 
     logs)

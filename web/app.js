@@ -539,6 +539,14 @@ async function loadHealthy() {
     document.getElementById('h-wan-err').textContent = `WAN: ${h.network.wan} • Hata: ${h.network.rx_err}/${h.network.tx_err}`;
 
     document.getElementById('h-ct').textContent = `${h.network.conntrack_cur} / ${h.network.conntrack_max}`;
+    if (h.ping) {
+      document.getElementById('h-ping').textContent = `${h.ping.cloudflare}`;
+      document.getElementById('h-ping-sub').textContent = `1.1.1.1: ${h.ping.cloudflare} • 8.8.8.8: ${h.ping.google}`;
+    }
+    if (h.system) {
+      document.getElementById('h-arch').textContent = h.system.arch || '-';
+      document.getElementById('h-kernel').textContent = `Kernel: ${h.system.kernel || '-'}`;
+    }
 
     document.getElementById('h-svc-nfq').textContent = h.services.nfqws2 ? 'Çalışıyor' : 'Durdu';
     document.getElementById('h-svc-web').textContent = h.services.lighttpd ? 'Çalışıyor' : 'Durdu';
@@ -554,6 +562,8 @@ document.getElementById('btn-healthy-install').addEventListener('click', async (
   if (res.ok) {
     showToast('Healthy aktif edildi!');
     loadHealthy();
+  } else {
+    showToast(res.error || 'Kurulum başarısız!', true);
   }
 });
 
