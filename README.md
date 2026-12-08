@@ -23,7 +23,7 @@ flowchart LR
 ## Görsel Tur
 
 ### Web Kontrol Paneli (`http://192.168.1.1:8088`)
-<img src="docs/images/webui.jpg" width="840" alt="Web Arayüzü">
+<img src="docs/images/webui-panel.jpg" width="840" alt="Web Arayüzü">
 
 ### PuTTY Terminal Menüsü (`zpro`)
 <img src="docs/images/cli.png" width="620" alt="PuTTY zpro Menüsü">
