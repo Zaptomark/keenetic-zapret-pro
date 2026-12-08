@@ -1,0 +1,18 @@
+# Yayın Platformları ve Medya CDN Domainleri
+# Kick & Twitch
+kick.com
+live-video.net
+twitch.tv
+ttvnw.net
+jtvnw.net
+# Discord & Roblox
+discord.com
+discord.gg
+discordapp.com
+discord.media
+roblox.com
+rbxcdn.com
+# Genel Medya
+imgur.com
+pastelink.net
+wattpad.com

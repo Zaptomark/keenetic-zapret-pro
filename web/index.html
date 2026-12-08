@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Keenetic Zapret Pro // Kontrol Merkezi</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2310b981'/%3E%3Cstop offset='100%25' stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M35 10L15 36h15l-3 18 22-26H34l1-18z' fill='%23022c22'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+  <div class="bg-glow bg-glow-3"></div>
+
+  <div class="app-shell">
+    <!-- Üst Bar -->
+    <header class="topbar glass">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+          </svg>
+        </div>
+        <div>
+          <h1>ZAPRET <span class="accent">PRO</span> <span class="ver-pill" id="ver-badge">v2</span></h1>
+          <p class="subtitle">Keenetic Akıllı DPI &amp; Ağ Kontrol Merkezi</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="theme-dots" title="Tema Rengi">
+          <button class="tdot" data-theme="emerald" style="background:#10b981"></button>
+          <button class="tdot" data-theme="cyan" style="background:#06b6d4"></button>
+          <button class="tdot" data-theme="violet" style="background:#8b5cf6"></button>
+          <button class="tdot" data-theme="rose" style="background:#f43f5e"></button>
+          <button class="tdot" data-theme="amber" style="background:#f59e0b"></button>
+        </div>
+        <div id="status-pill" class="status-pill offline">
+          <span class="pulse-dot"></span>
+          <span id="status-text">Bağlanıyor...</span>
+        </div>
+        <button class="btn btn-icon" id="btn-restart" title="Yeniden Başlat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+          <span>Yeniden Başlat</span>
+        </button>
+        <button class="btn btn-danger-soft" id="btn-stop" title="Durdur">Durdur</button>
+        <button class="btn btn-icon" id="btn-reset" title="Varsayılan Ayarlara Sıfırla">Sıfırla</button>
+        <button class="btn btn-primary-soft" id="btn-update" title="GitHub'dan Güncelle">Güncelle</button>
+      </div>
+    </header>
+
+    <!-- İstatistik Kartları -->
+    <section class="stats-grid">
+      <div class="stat-card glass">
+        <div class="stat-top">
+          <span class="stat-label">DPI Motoru (nfqws2)</span>
+          <span class="stat-icon">⚡</span>
+        </div>
+        <div class="stat-value" id="stat-engine">-</div>
+        <div class="stat-sub" id="stat-ver">Sürüm: -</div>
+      </div>
+
+      <div class="stat-card glass">
+        <div class="stat-top">
+          <span class="stat-label">Protokol &amp; QUIC Modu</span>
+          <span class="stat-icon">🛡️</span>
+        </div>
+        <div class="stat-value accent" id="stat-quic">-</div>
+        <div class="stat-sub" id="stat-profile">Profil: -</div>
+      </div>
+
+      <div class="stat-card glass">
+        <div class="stat-top">
+          <span class="stat-label">Router RAM / Yük</span>
+          <span class="stat-icon">🧠</span>
+        </div>
+        <div class="stat-value" id="stat-mem">-</div>
+        <div class="progress-track"><div class="progress-fill" id="mem-bar" style="width:0%"></div></div>
+        <div class="stat-sub" id="stat-uptime">Uptime: -</div>
+      </div>
+
+      <div class="stat-card glass">
+        <div class="stat-top">
+          <span class="stat-label">Ağ &amp; Bağlantılar</span>
+          <span class="stat-icon">🌐</span>
+        </div>
+        <div class="stat-value" id="stat-wan-big">-</div>
+        <div class="stat-sub" id="stat-drops">Paket Kaybı: -</div>
+      </div>
+    </section>
+
+    <!-- Sekmeler -->
+    <nav class="tabs glass">
+      <button class="tab-btn active" data-tab="optimize">⚡ Optimizasyon &amp; Filtreleme</button>
+      <button class="tab-btn" data-tab="lists">📋 Cihazlar &amp; Listeler</button>
+      <button class="tab-btn" data-tab="test">🔍 Bağlantı &amp; Sağlık Testi</button>
+      <button class="tab-btn" data-tab="logs">📜 Sistem Logları</button>
+    </nav>
+
+    <!-- Sekme 1: Optimizasyon & Filtreleme -->
+    <main id="tab-optimize" class="tab-content active">
+      <section class="card glass mb-18">
+        <div class="card-header">
+          <h2>Hızlı Filtreleme Modu</h2>
+          <span class="badge badge-cyan" id="active-filter-badge">Global Mod</span>
+        </div>
+        <div class="mode-cards" id="filter-mode-cards">
+          <label class="mode-card">
+            <input type="radio" name="filter_mode_radio" value="none">
+            <div class="mc-icon">🌍</div>
+            <div class="mc-title">Tüm Siteler (Global)</div>
+            <div class="mc-desc">Liste beklemeden Türkiye'deki tüm yasaklı sitelerde otomatik çalışır.</div>
+          </label>
+          <label class="mode-card">
+            <input type="radio" name="filter_mode_radio" value="autohostlist">
+            <div class="mc-icon">🤖</div>
+            <div class="mc-title">Akıllı Liste (Autohostlist)</div>
+            <div class="mc-desc">Engelli siteleri otomatik tespit edip listeye ekler.</div>
+          </label>
+          <label class="mode-card">
+            <input type="radio" name="filter_mode_radio" value="hostlist">
+            <div class="mc-icon">📑</div>
+            <div class="mc-title">Sadece Liste (Hostlist)</div>
+            <div class="mc-desc">Yalnızca kullanıcı listesindeki sitelere müdahale eder.</div>
+          </label>
+        </div>
+      </section>
+
+      <div class="panel-grid">
+        <!-- Sol: DPI Profilleri -->
+        <section class="card glass">
+          <div class="card-header">
+            <h2>DPI Bypass Profili &amp; İSS Seçimi</h2>
+            <span class="badge">Tüm İSS'ler</span>
+          </div>
+          <p class="card-desc">İnternet sağlayıcını seçerek en uyumlu profili tek tıkla işaretleyebilirsin:</p>
+
+          <div class="isp-chips" id="isp-chips">
+            <button type="button" class="isp-chip" data-prof="tt_fiber_ttl3">Türk Telekom</button>
+            <button type="button" class="isp-chip" data-prof="superonline_fiber">Superonline</button>
+            <button type="button" class="isp-chip" data-prof="turknet_gigafiber">TurkNet</button>
+            <button type="button" class="isp-chip" data-prof="kablonet">Kablonet</button>
+            <button type="button" class="isp-chip" data-prof="vodafone">Vodafone</button>
+          </div>
+
+          <div class="radio-cards" id="profile-cards">
+            <label class="radio-card">
+              <input type="radio" name="dpi_profile" value="tt_fiber_ttl3">
+              <div class="rc-body">
+                <div class="rc-title">Türk Telekom — Dengeli (TTL3 Fake + Multisplit) <span class="tag-rec">Önerilen</span></div>
+                <div class="rc-desc">Hem TTL=3 sahte paket hem de SNI bölme uygular.</div>
+              </div>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="dpi_profile" value="tt_stream_opt">
+              <div class="rc-body">
+                <div class="rc-title">Türk Telekom — Fiber Akıllı (Multisplit)</div>
+                <div class="rc-desc">Sahte TTL paketi atmaz, 1000 Mbps hızda minimum gecikme sağlar.</div>
+              </div>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="dpi_profile" value="superonline_fiber">
+              <div class="rc-body">
+                <div class="rc-title">Turkcell Superonline — Fiber (Hostcase + TTL6)</div>
+                <div class="rc-desc">Superonline fiber altyapısı için TTL=6 ve HTTP hostcase stratejisi.</div>
+              </div>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="dpi_profile" value="turknet_gigafiber">
+              <div class="rc-body">
+                <div class="rc-title">TurkNet — GigaFiber / VDSL (Multisplit)</div>
+                <div class="rc-desc">TurkNet hatları için temiz SNI bölme stratejisi.</div>
+              </div>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="dpi_profile" value="kablonet">
+              <div class="rc-body">
+                <div class="rc-title">Kablonet / Türksat — Multidisorder</div>
+                <div class="rc-desc">Türksat Kablonet altyapısı için paket sırası bozma.</div>
+              </div>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="dpi_profile" value="vodafone">
+              <div class="rc-body">
+                <div class="rc-title">Vodafone Net — UnixEOL + TTL4 Multisplit</div>
+                <div class="rc-desc">Vodafone sabit/fiber hatlar için uyumlu strateji.</div>
+              </div>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="dpi_profile" value="tt_fiber_ttl2">
+              <div class="rc-body">
+                <div class="rc-title">Klasik TTL2 Fake</div>
+                <div class="rc-desc">Standart Zapret2 TTL=2 fake stratejisi.</div>
+              </div>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="dpi_profile" value="tt_aggressive">
+              <div class="rc-body">
+                <div class="rc-title">Agresif Mod (Multidisorder + Seqovl)</div>
+                <div class="rc-desc">Sıkı DPI engelleri için evrensel agresif strateji.</div>
+              </div>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="dpi_profile" value="passthrough">
+              <div class="rc-body">
+                <div class="rc-title">Geçiş Modu (Bypass Kapalı)</div>
+                <div class="rc-desc">DPI müdahalesini geçici olarak durdurur.</div>
+              </div>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="dpi_profile" value="custom">
+              <div class="rc-body">
+                <div class="rc-title">Özel NFQWS2_OPT</div>
+                <div class="rc-desc">Kendi nfqws2 parametrelerinizi girin.</div>
+              </div>
+            </label>
+          </div>
+
+          <div id="custom-opt-wrap" class="custom-box hidden">
+            <label for="custom_opt">Özel NFQWS2 Parametreleri</label>
+            <textarea id="custom_opt" rows="3" placeholder="--filter-tcp=443 <HOSTLIST> --filter-l7=tls --payload=tls_client_hello --lua-desync=multisplit:pos=1,sniext+1"></textarea>
+          </div>
+        </section>
+
+        <!-- Sağ: QUIC, Kapsam & Aktif Motor Özeti -->
+        <section class="card glass">
+          <div class="card-header">
+            <h2>Akıllı Bağlantı &amp; Kapsam</h2>
+            <span class="badge badge-cyan">Optimize</span>
+          </div>
+
+          <div class="form-group">
+            <label>QUIC (UDP 443) Davranışı</label>
+            <select id="quic_mode" class="input">
+              <option value="tcp_force">TCP Öncelikli — HTTP/2 Optimize (Önerilen)</option>
+              <option value="bypass">Akıllı QUIC Bypass (nfqws2 UDP fake)</option>
+              <option value="passthrough">QUIC Dokunma (Passthrough)</option>
+            </select>
+            <small class="hint">Bağlantı kararlılığı için tarayıcıları hızlı TCP HTTP/2 protokolüne yönlendirir.</small>
+          </div>
+
+          <div class="form-group">
+            <label>Ağ Kapsamı (Cihaz Seçimi)</label>
+            <select id="scope_mode" class="input">
+              <option value="global">Tüm Ağ (Evdeki Her Cihaz)</option>
+              <option value="smart">Smart Mod (Sadece Seçili Cihaz IP'leri)</option>
+            </select>
+          </div>
+
+          <div class="toggles">
+            <label class="toggle-row">
+              <div>
+                <div class="toggle-title">Yayın &amp; Medya CDN Paketi</div>
+                <div class="toggle-sub">Canlı yayın ve medya CDN alan adlarını otomatik hazır tutar.</div>
+              </div>
+              <input type="checkbox" id="stream_pack" class="switch">
+            </label>
+
+            <label class="toggle-row">
+              <div>
+                <div class="toggle-title">IPv6 Desteği</div>
+                <div class="toggle-sub">İSS bağlantınızda IPv6 aktifse açın.</div>
+              </div>
+              <input type="checkbox" id="ipv6_enabled" class="switch">
+            </label>
+          </div>
+
+          <div class="proto-pills">
+            <div class="proto-pill"><span class="pp-k">HTTP</span><span class="pp-v" id="pp-http">TCP 80</span></div>
+            <div class="proto-pill"><span class="pp-k">TLS</span><span class="pp-v" id="pp-tls">TCP 443</span></div>
+            <div class="proto-pill"><span class="pp-k">QUIC</span><span class="pp-v" id="pp-quic">TCP Zorla</span></div>
+          </div>
+
+          <div class="form-actions">
+            <button class="btn btn-primary btn-full" id="btn-save-settings">
+              Ayarları Kaydet ve Uygula
+            </button>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Sekme 2: Cihazlar & Listeler -->
+    <main id="tab-lists" class="tab-content">
+      <section class="card glass mb-18" id="lan-scanner-card">
+        <div class="card-header">
+          <h2>Evdeki Ağ Cihazları (İsteğe Bağlı Tarama)</h2>
+          <div class="toolbar-right">
+            <button class="btn btn-primary-soft" id="btn-scan-lan">🔍 Cihazları Tara</button>
+            <button class="btn btn-icon hidden" id="btn-hide-lan">🙈 Gizle</button>
+          </div>
+        </div>
+        <p class="card-desc">Smart Mod açıkken yalnızca seçtiğin cihazlara DPI bypass uygulanır. Gizlilik için cihazlar yalnızca sen "Cihazları Tara" dediğinde listelenir.</p>
+        <div id="lan-devices-grid" class="domain-list hidden"></div>
+      </section>
+
+      <section class="card glass">
+        <div class="list-toolbar">
+          <div class="subtabs">
+            <button class="subtab-btn active" data-list="clients">Smart Cihazlar (<span id="cnt-clients">0</span>)</button>
+            <button class="subtab-btn" data-list="exclude">Hariç Tutulanlar (<span id="cnt-exclude">0</span>)</button>
+            <button class="subtab-btn" data-list="auto">Otomatik Öğrenilen (<span id="cnt-auto">0</span>)</button>
+            <button class="subtab-btn" data-list="user">Kullanıcı Listesi (<span id="cnt-user">0</span>)</button>
+          </div>
+          <div class="toolbar-right">
+            <button class="btn btn-icon" id="btn-privacy-toggle">👁️ Domainleri Göster</button>
+            <button class="btn btn-danger-soft hidden" id="btn-clear-auto">Autohostlist Temizle</button>
+          </div>
+        </div>
+
+        <div class="list-controls">
+          <input type="text" id="list-add-input" class="input" placeholder="Yeni IP veya domain ekle (örn: 192.168.1.50 veya site.com)">
+          <button class="btn btn-primary" id="btn-list-add">Ekle</button>
+          <input type="text" id="list-search" class="input" placeholder="Listede ara...">
+        </div>
+
+        <div id="list-privacy-notice" class="privacy-notice hidden">
+          <span>🔒 Gizlilik modu aktif: Yasaklı site isimleri gizlendi.</span>
+          <button class="btn btn-primary-soft" id="btn-reveal-list">Listeyi Göster</button>
+        </div>
+
+        <div id="list-container" class="domain-list"></div>
+      </section>
+    </main>
+
+    <!-- Sekme 3: Canlı Test & Sağlık Skoru -->
+    <main id="tab-test" class="tab-content">
+      <div class="panel-grid">
+        <section class="card glass">
+          <div class="card-header">
+            <h2>Tekli Bağlantı &amp; DPI Testi</h2>
+          </div>
+          <p class="card-desc">Modemin kendisinden hedef siteye doğrudan TLS/HTTPS isteği atarak DNS ve erişim durumunu ölçün.</p>
+
+          <div class="test-bar">
+            <input type="text" id="test-domain-input" class="input" value="discord.com" placeholder="Test edilecek domain (örn: discord.com)">
+            <button class="btn btn-primary nowrap" id="btn-run-test">Test Et</button>
+          </div>
+
+          <div class="quick-chips">
+            <span>Hızlı Test:</span>
+            <button class="chip" data-dom="discord.com">discord.com</button>
+            <button class="chip" data-dom="kick.com">kick.com</button>
+            <button class="chip" data-dom="twitch.tv">twitch.tv</button>
+            <button class="chip" data-dom="roblox.com">roblox.com</button>
+            <button class="chip" data-dom="youtube.com">youtube.com</button>
+          </div>
+
+          <div id="test-result" class="test-result hidden"></div>
+        </section>
+
+        <section class="card glass">
+          <div class="card-header">
+            <h2>5'li Sistem Check-Up (DPI Sağlık Skoru)</h2>
+            <button class="btn btn-primary-soft nowrap" id="btn-health-check">🚀 Testi Başlat</button>
+          </div>
+          <p class="card-desc">Popüler platformları ve DNS tutarlılığını tek tıkla ölçüp bağlantı skorunu hesaplar.</p>
+          <div id="health-result" class="health-box hidden"></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Sekme 4: Loglar -->
+    <main id="tab-logs" class="tab-content">
+      <section class="card glass">
+        <div class="card-header">
+          <h2>Sistem &amp; nfqws2 Logları</h2>
+          <button class="btn btn-icon" id="btn-refresh-logs">Yenile</button>
+        </div>
+        <pre id="log-box" class="log-box">Loglar yükleniyor...</pre>
+      </section>
+    </main>
+  </div>
+
+  <footer class="app-footer">
+    <span>⚡ <strong>Keenetic Zapret Pro</strong> &bull; Yerel Ağ Yönetim Paneli</span>
+    <span>Terminal Erişimi: <code>zpro</code></span>
+  </footer>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="app.js"></script>
+</body>
+</html>

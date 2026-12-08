@@ -1,0 +1,572 @@
+#!/bin/sh
+# ==============================================================================
+# Keenetic Zapret Pro (ZPro) - Çekirdek Motor
+# ==============================================================================
+
+PATH=/opt/sbin:/opt/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+ZPRO_DIR="/opt/zapret-pro"
+ZPRO_CONF="${ZPRO_DIR}/config/zpro.conf"
+ZPRO_CLIENTS="${ZPRO_DIR}/config/clients.txt"
+ZPRO_LOG="${ZPRO_DIR}/logs/zpro.log"
+ZAPRET_DIR="/opt/zapret2"
+ZAPRET_CONF="${ZAPRET_DIR}/config"
+NFQWS_BIN="${ZAPRET_DIR}/nfq2/nfqws2"
+IPSET_DIR="${ZAPRET_DIR}/ipset"
+USER_LIST="${IPSET_DIR}/zapret-hosts-user.txt"
+AUTO_LIST="${IPSET_DIR}/zapret-hosts-auto.txt"
+EXCLUDE_LIST="${IPSET_DIR}/zapret-hosts-user-exclude.txt"
+
+NFQ_NUM="200"
+ZPRO_MARK="0x40000000"
+
+mkdir -p "${ZPRO_DIR}/config" "${ZPRO_DIR}/logs" "$IPSET_DIR" 2>/dev/null
+
+log_msg() {
+    _ts="$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null || echo 'now')"
+    printf '[%s] %s\n' "$_ts" "$1" >> "$ZPRO_LOG"
+    # Log dosyasını max 500 satırda tut
+    if [ -f "$ZPRO_LOG" ]; then
+        _lc="$(wc -l < "$ZPRO_LOG" 2>/dev/null || echo 0)"
+        if [ "$_lc" -gt 600 ]; then
+            tail -n 400 "$ZPRO_LOG" > "${ZPRO_LOG}.tmp" && mv "${ZPRO_LOG}.tmp" "$ZPRO_LOG"
+        fi
+    fi
+}
+
+load_conf() {
+    # Varsayılanlar (TT 1000M Fiber & Yayın Stabilitesi)
+    DPI_PROFILE="tt_stream_opt"
+    QUIC_MODE="tcp_force"
+    FILTER_MODE="none"
+    SCOPE_MODE="global"
+    IPV6_ENABLED="0"
+    STREAM_PACK="1"
+    WAN_IFACE="auto"
+    CUSTOM_OPT=""
+
+    [ -f "$ZPRO_CONF" ] && . "$ZPRO_CONF"
+}
+
+save_conf() {
+    cat > "$ZPRO_CONF" <<EOF
+DPI_PROFILE="${DPI_PROFILE}"
+QUIC_MODE="${QUIC_MODE}"
+FILTER_MODE="${FILTER_MODE}"
+SCOPE_MODE="${SCOPE_MODE}"
+IPV6_ENABLED="${IPV6_ENABLED}"
+STREAM_PACK="${STREAM_PACK}"
+WAN_IFACE="${WAN_IFACE}"
+CUSTOM_OPT="${CUSTOM_OPT}"
+EOF
+}
+
+init_defaults() {
+    if [ ! -f "$ZPRO_CONF" ]; then
+        load_conf
+        save_conf
+    else
+        load_conf
+    fi
+    touch "$USER_LIST" "$AUTO_LIST" "$EXCLUDE_LIST" "$ZPRO_CLIENTS" 2>/dev/null
+    sync_lists
+    log_msg "Varsayılan yapılandırma hazırlandı (Profil: $DPI_PROFILE, QUIC: $QUIC_MODE)."
+}
+
+get_wan_iface() {
+    if [ "${WAN_IFACE:-auto}" != "auto" ] && [ -n "${WAN_IFACE:-}" ]; then
+        echo "$WAN_IFACE"
+        return 0
+    fi
+    _if="$(ip route show default 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="dev"){print $(i+1); exit}}')"
+    [ -z "$_if" ] && _if="$(ip -4 route show 2>/dev/null | awk '/default/{for(i=1;i<=NF;i++) if($i=="dev"){print $(i+1); exit}}')"
+    echo "${_if:-eth3}"
+}
+
+sync_lists() {
+    load_conf
+    touch "$USER_LIST" "$EXCLUDE_LIST" "$AUTO_LIST" 2>/dev/null
+
+    # Varsayılan exclude listesini ekle (yoksa)
+    if [ -f "${ZPRO_DIR}/lists/exclude-default.txt" ]; then
+        while IFS= read -r dom || [ -n "$dom" ]; do
+            case "$dom" in
+                ""|\#*) continue ;;
+            esac
+            if ! grep -qxF "$dom" "$EXCLUDE_LIST" 2>/dev/null; then
+                echo "$dom" >> "$EXCLUDE_LIST"
+            fi
+        done < "${ZPRO_DIR}/lists/exclude-default.txt"
+    fi
+
+    # Yayın & CDN paketi aktifse streaming-cdn.txt domainlerini ekle
+    if [ "$STREAM_PACK" = "1" ] && [ -f "${ZPRO_DIR}/lists/streaming-cdn.txt" ]; then
+        while IFS= read -r dom || [ -n "$dom" ]; do
+            case "$dom" in
+                ""|\#*) continue ;;
+            esac
+            if ! grep -qxF "$dom" "$USER_LIST" 2>/dev/null; then
+                echo "$dom" >> "$USER_LIST"
+            fi
+        done < "${ZPRO_DIR}/lists/streaming-cdn.txt"
+    fi
+}
+
+build_nfqws_opt() {
+    load_conf
+    _hl=""
+    case "$FILTER_MODE" in
+        hostlist|autohostlist) _hl="<HOSTLIST>" ;;
+        *) _hl="" ;;
+    esac
+
+    _quic_opt=""
+    if [ "$QUIC_MODE" = "bypass" ]; then
+        _quic_opt=" --new --filter-udp=443 ${_hl} --filter-l7=quic --payload=quic_initial --lua-desync=fake:blob=fake_default_quic:ip_ttl=3:repeats=4"
+    fi
+
+    case "$DPI_PROFILE" in
+        tt_stream_opt)
+            # TT 1000M Fiber Yayın & Akış Modu: Multisplit (fake TTL olmadan CDN'leri bozmaz)
+            _http="--filter-tcp=80 ${_hl} --filter-l7=http --payload=http_req --lua-desync=http_hostcase:spell=hoSt"
+            _tls="--filter-tcp=443 ${_hl} --filter-l7=tls --payload=tls_client_hello --lua-desync=multisplit:pos=1,sniext+1:seqovl=1"
+            echo "${_http} --new ${_tls}${_quic_opt}"
+            ;;
+        tt_fiber_ttl3)
+            # TT Fiber Dengeli: TTL3 Fake + Multisplit
+            _http="--filter-tcp=80 ${_hl} --filter-l7=http --payload=http_req --lua-desync=fake:blob=fake_default_http:ip_ttl=3:repeats=1"
+            _tls="--filter-tcp=443 ${_hl} --filter-l7=tls --payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:ip_ttl=3:repeats=1 --lua-desync=multisplit:pos=1,sniext+1"
+            echo "${_http} --new ${_tls}${_quic_opt}"
+            ;;
+        tt_fiber_ttl2)
+            # Klasik TT Fiber TTL2 Fake
+            _http="--filter-tcp=80 ${_hl} --filter-l7=http --payload=http_req --lua-desync=fake:blob=fake_default_http:ip_ttl=2:repeats=1"
+            _tls="--filter-tcp=443 ${_hl} --filter-l7=tls --payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:ip_ttl=2:repeats=1"
+            echo "${_http} --new ${_tls}${_quic_opt}"
+            ;;
+        tt_aggressive)
+            # Agresif: Multidisorder + Seqovl
+            _http="--filter-tcp=80 ${_hl} --filter-l7=http --payload=http_req --lua-desync=http_unixeol"
+            _tls="--filter-tcp=443 ${_hl} --filter-l7=tls --payload=tls_client_hello --lua-desync=multidisorder:pos=2,sniext+1:seqovl=1"
+            echo "${_http} --new ${_tls}${_quic_opt}"
+            ;;
+        superonline_fiber)
+            # Superonline Fiber: Hostcase + TTL6 Multisplit
+            _http="--filter-tcp=80 ${_hl} --filter-l7=http --payload=http_req --lua-desync=http_hostcase:spell=hoSt"
+            _tls="--filter-tcp=443 ${_hl} --filter-l7=tls --payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:ip_ttl=6:repeats=1 --lua-desync=multisplit:pos=1,sniext+1"
+            echo "${_http} --new ${_tls}${_quic_opt}"
+            ;;
+        turknet_gigafiber)
+            # TurkNet GigaFiber / VDSL: Temiz Multisplit
+            _http="--filter-tcp=80 ${_hl} --filter-l7=http --payload=http_req --lua-desync=http_hostcase:spell=hoSt"
+            _tls="--filter-tcp=443 ${_hl} --filter-l7=tls --payload=tls_client_hello --lua-desync=multisplit:pos=1,sniext+1:seqovl=1"
+            echo "${_http} --new ${_tls}${_quic_opt}"
+            ;;
+        kablonet)
+            # Kablonet / Türksat: Multidisorder
+            _http="--filter-tcp=80 ${_hl} --filter-l7=http --payload=http_req --lua-desync=http_unixeol"
+            _tls="--filter-tcp=443 ${_hl} --filter-l7=tls --payload=tls_client_hello --lua-desync=multidisorder:pos=2,sniext+1:seqovl=1"
+            echo "${_http} --new ${_tls}${_quic_opt}"
+            ;;
+        vodafone)
+            # Vodafone Net: UnixEOL + TTL4 Multisplit
+            _http="--filter-tcp=80 ${_hl} --filter-l7=http --payload=http_req --lua-desync=http_unixeol"
+            _tls="--filter-tcp=443 ${_hl} --filter-l7=tls --payload=tls_client_hello --lua-desync=multisplit:pos=2,sniext+1:ip_ttl=4"
+            echo "${_http} --new ${_tls}${_quic_opt}"
+            ;;
+        custom)
+            echo "${CUSTOM_OPT}"
+            ;;
+        passthrough|*)
+            echo ""
+            ;;
+    esac
+}
+
+sync_zapret_config() {
+    load_conf
+    _opt="$(build_nfqws_opt)"
+    _dis_v6="1"
+    [ "$IPV6_ENABLED" = "1" ] && _dis_v6="0"
+
+    cat > "$ZAPRET_CONF" <<EOF
+# ZPro tarafından otomatik yönetilir
+MODE_FILTER=${FILTER_MODE}
+DISABLE_IPV6=${_dis_v6}
+NFQWS2_ENABLE=1
+NFQWS2_PORTS_TCP=80,443
+NFQWS2_PORTS_UDP=443
+NFQWS2_TCP_PKT_OUT=8
+NFQWS2_TCP_PKT_IN=4
+NFQWS2_UDP_PKT_OUT=4
+NFQWS2_UDP_PKT_IN=3
+NFQWS2_OPT="${_opt}"
+EOF
+}
+
+load_kmods() {
+    for mod in xt_NFQUEUE xt_connbytes xt_multiport nfnetlink_queue xt_mark; do
+        modprobe "$mod" 2>/dev/null || insmod "/lib/modules/$(uname -r)/${mod}.ko" 2>/dev/null || true
+    done
+}
+
+clear_firewall() {
+    # ZPro mangle kurallarını temizle
+    while iptables -t mangle -D POSTROUTING -j ZPRO_OUT 2>/dev/null; do :; done
+    while iptables -t mangle -D PREROUTING -j ZPRO_IN 2>/dev/null; do :; done
+    iptables -t mangle -F ZPRO_OUT 2>/dev/null || true
+    iptables -t mangle -X ZPRO_OUT 2>/dev/null || true
+    iptables -t mangle -F ZPRO_IN 2>/dev/null || true
+    iptables -t mangle -X ZPRO_IN 2>/dev/null || true
+
+    # QUIC DROP/REJECT kurallarını temizle
+    while iptables -t filter -D FORWARD -j ZPRO_QUIC 2>/dev/null; do :; done
+    iptables -t filter -F ZPRO_QUIC 2>/dev/null || true
+    iptables -t filter -X ZPRO_QUIC 2>/dev/null || true
+}
+
+setup_ipset_clients() {
+    load_conf
+    ipset create zpro_clients hash:ip -exist 2>/dev/null || true
+    ipset flush zpro_clients 2>/dev/null || true
+    if [ -f "$ZPRO_CLIENTS" ]; then
+        while IFS= read -r ip || [ -n "$ip" ]; do
+            case "$ip" in
+                ""|\#*) continue ;;
+            esac
+            ipset add zpro_clients "$ip" -exist 2>/dev/null || true
+        done < "$ZPRO_CLIENTS"
+    fi
+}
+
+apply_firewall() {
+    load_conf
+    clear_firewall
+    [ "$DPI_PROFILE" = "passthrough" ] && return 0
+
+    _wan="$(get_wan_iface)"
+    setup_ipset_clients
+
+    # 1. QUIC Kontrolü (TCP'ye Zorla: UDP 443 REJECT/DROP -> Yayın donmalarını çözer)
+    if [ "$QUIC_MODE" = "tcp_force" ]; then
+        iptables -t filter -N ZPRO_QUIC 2>/dev/null || true
+        iptables -t filter -F ZPRO_QUIC 2>/dev/null || true
+        if [ "$SCOPE_MODE" = "smart" ]; then
+            iptables -t filter -A ZPRO_QUIC -o "$_wan" -p udp --dport 443 -m set --match-set zpro_clients src -j REJECT --reject-with icmp-port-unreachable 2>/dev/null || \
+            iptables -t filter -A ZPRO_QUIC -o "$_wan" -p udp --dport 443 -m set --match-set zpro_clients src -j DROP 2>/dev/null || true
+        else
+            iptables -t filter -A ZPRO_QUIC -o "$_wan" -p udp --dport 443 -j REJECT --reject-with icmp-port-unreachable 2>/dev/null || \
+            iptables -t filter -A ZPRO_QUIC -o "$_wan" -p udp --dport 443 -j DROP 2>/dev/null || true
+        fi
+        iptables -t filter -I FORWARD 1 -j ZPRO_QUIC 2>/dev/null || true
+    fi
+
+    # 2. NFQUEUE Yönlendirmesi (1000M Fiber için connbytes 1:10 optimizasyonu)
+    iptables -t mangle -N ZPRO_OUT 2>/dev/null || true
+    iptables -t mangle -F ZPRO_OUT 2>/dev/null || true
+    iptables -t mangle -N ZPRO_IN 2>/dev/null || true
+    iptables -t mangle -F ZPRO_IN 2>/dev/null || true
+
+    # nfqws2'nin kendi enjekte ettiği paketleri tekrar kuyruğa sokma
+    iptables -t mangle -A ZPRO_OUT -m mark --mark ${ZPRO_MARK}/${ZPRO_MARK} -j RETURN
+
+    _src_match=""
+    [ "$SCOPE_MODE" = "smart" ] && _src_match="-m set --match-set zpro_clients src"
+
+    # TCP 80, 443 (sadece ilk 10 paket nfqws2'ye gider, kalan 1000Mbps akış çekirdekten geçer!)
+    iptables -t mangle -A ZPRO_OUT -o "$_wan" $_src_match -p tcp -m multiport --dports 80,443 -m connbytes --connbytes 1:10 --connbytes-dir original --connbytes-mode packets -j NFQUEUE --queue-num "$NFQ_NUM" --queue-bypass 2>/dev/null || \
+    iptables -t mangle -A ZPRO_OUT -o "$_wan" $_src_match -p tcp -m multiport --dports 80,443 -j NFQUEUE --queue-num "$NFQ_NUM" --queue-bypass
+
+    # Gelen SYN-ACK / RST paketleri (autohostlist tespiti için ilk 4 paket)
+    iptables -t mangle -A ZPRO_IN -i "$_wan" -p tcp -m multiport --sports 80,443 -m connbytes --connbytes 1:4 --connbytes-dir reply --connbytes-mode packets -j NFQUEUE --queue-num "$NFQ_NUM" --queue-bypass 2>/dev/null || true
+
+    # Eğer QUIC bypass seçiliyse UDP 443'ü de NFQUEUE'ya yönlendir
+    if [ "$QUIC_MODE" = "bypass" ]; then
+        iptables -t mangle -A ZPRO_OUT -o "$_wan" $_src_match -p udp --dport 443 -m connbytes --connbytes 1:6 --connbytes-dir original --connbytes-mode packets -j NFQUEUE --queue-num "$NFQ_NUM" --queue-bypass 2>/dev/null || \
+        iptables -t mangle -A ZPRO_OUT -o "$_wan" $_src_match -p udp --dport 443 -j NFQUEUE --queue-num "$NFQ_NUM" --queue-bypass
+    fi
+
+    iptables -t mangle -I POSTROUTING 1 -j ZPRO_OUT
+    iptables -t mangle -I PREROUTING 1 -j ZPRO_IN
+}
+
+start_nfqws() {
+    load_conf
+    if [ "$DPI_PROFILE" = "passthrough" ]; then
+        log_msg "Geçiş modu (passthrough) aktif; nfqws2 başlatılmadı."
+        return 0
+    fi
+    if [ ! -x "$NFQWS_BIN" ]; then
+        log_msg "HATA: nfqws2 bulunamadı ($NFQWS_BIN)."
+        return 1
+    fi
+
+    sync_lists
+    sync_zapret_config
+
+    _raw_opt="$(build_nfqws_opt)"
+    # <HOSTLIST> placeholder'ını gerçek zapret2 argümanlarına dönüştür
+    _hl_args=""
+    case "$FILTER_MODE" in
+        hostlist)
+            _hl_args="--hostlist=${USER_LIST} --hostlist-exclude=${EXCLUDE_LIST}"
+            ;;
+        autohostlist)
+            _hl_args="--hostlist=${USER_LIST} --hostlist-auto=${AUTO_LIST} --hostlist-auto-fail-threshold=3 --hostlist-auto-fail-time=60 --hostlist-exclude=${EXCLUDE_LIST}"
+            ;;
+    esac
+
+    _final_opt="$(printf '%s' "$_raw_opt" | sed "s|<HOSTLIST>|${_hl_args}|g")"
+
+    load_kmods
+    killall nfqws2 2>/dev/null || true
+    sleep 1
+
+    # nfqws2'yi daemon olarak başlat
+    # Lua init dizini /opt/zapret2/lua içindedir
+    _lua_args=""
+    [ -f "${ZAPRET_DIR}/lua/zapret-lib.lua" ] && _lua_args="--lua-init=@${ZAPRET_DIR}/lua/zapret-lib.lua"
+    [ -f "${ZAPRET_DIR}/lua/zapret-antidpi.lua" ] && _lua_args="${_lua_args} --lua-init=@${ZAPRET_DIR}/lua/zapret-antidpi.lua"
+    [ -f "${ZAPRET_DIR}/lua/zapret-auto.lua" ] && _lua_args="${_lua_args} --lua-init=@${ZAPRET_DIR}/lua/zapret-auto.lua"
+
+    # shellcheck disable=SC2086
+    "$NFQWS_BIN" --daemon --qnum="$NFQ_NUM" --dpi-desync-fwmark="$ZPRO_MARK" $_lua_args $_final_opt >> "$ZPRO_LOG" 2>&1
+    _rc=$?
+
+    if [ "$_rc" -ne 0 ]; then
+        # Bazı zapret2 sürümlerinde --dpi-desync-fwmark yerine sadece --fwmark veya argümansız çalışır
+        log_msg "nfqws2 ilk denemede hata verdi (rc=$_rc), standart parametrelerle deneniyor..."
+        # shellcheck disable=SC2086
+        "$NFQWS_BIN" --daemon --qnum="$NFQ_NUM" $_lua_args $_final_opt >> "$ZPRO_LOG" 2>&1 || {
+            log_msg "HATA: nfqws2 başlatılamadı!"
+            return 1
+        }
+    fi
+
+    apply_firewall
+    log_msg "nfqws2 ve firewall kuralları başlatıldı (Profil: $DPI_PROFILE, QUIC: $QUIC_MODE, Filtre: $FILTER_MODE)."
+}
+
+stop_nfqws() {
+    clear_firewall
+    killall nfqws2 2>/dev/null || true
+    log_msg "nfqws2 ve ZPro firewall kuralları durduruldu."
+}
+
+status_json() {
+    load_conf
+    _pid="$(pgrep -x nfqws2 2>/dev/null | head -n1)"
+    _running="false"
+    [ -n "$_pid" ] && _running="true"
+
+    _lhttpd_pid="$(pgrep -x lighttpd 2>/dev/null | head -n1)"
+    _wan="$(get_wan_iface)"
+
+    # CPU ve RAM
+    _mem_total="$(awk '/MemTotal/{print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 0)"
+    _mem_avail="$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo 2>/dev/null || awk '/MemFree/{print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 0)"
+    _mem_used=$((_mem_total - _mem_avail))
+    _uptime="$(awk '{d=int($1/86400); h=int(($1%86400)/3600); m=int(($1%3600)/60); printf "%dg %ds %dd", d, h, m}' /proc/uptime 2>/dev/null || echo "-")"
+    _load="$(awk '{print $1}' /proc/loadavg 2>/dev/null || echo "0.00")"
+
+    # NFQUEUE drops & nfqws2 RAM & conntrack
+    _q_drops="0"
+    if [ -r /proc/net/netfilter/nfnetlink_queue ]; then
+        _q_drops="$(awk -v q="$NFQ_NUM" '$1==q {print $7+$8; found=1} END{if(!found) print 0}' /proc/net/netfilter/nfnetlink_queue 2>/dev/null || echo 0)"
+    fi
+    _nfq_rss="0"
+    if [ -n "$_pid" ] && [ -r "/proc/${_pid}/status" ]; then
+        _nfq_rss="$(awk '/VmRSS/{print int($2)}' "/proc/${_pid}/status" 2>/dev/null || echo 0)"
+    fi
+    _ct_cnt="$(cat /proc/sys/net/netfilter/nf_conntrack_count 2>/dev/null || echo 0)"
+
+    # Liste sayıları
+    _user_cnt="$(awk '!/^(#|$)/{c++} END{print c+0}' "$USER_LIST" 2>/dev/null)"
+    _auto_cnt="$(awk '!/^(#|$)/{c++} END{print c+0}' "$AUTO_LIST" 2>/dev/null)"
+    _excl_cnt="$(awk '!/^(#|$)/{c++} END{print c+0}' "$EXCLUDE_LIST" 2>/dev/null)"
+    _cli_cnt="$(awk '!/^(#|$)/{c++} END{print c+0}' "$ZPRO_CLIENTS" 2>/dev/null)"
+    _zap_ver="$(cat "${ZAPRET_DIR}/version" 2>/dev/null || echo 'Bilinmiyor')"
+
+    # Escape CUSTOM_OPT for JSON
+    _safe_custom="$(printf '%s' "$CUSTOM_OPT" | sed 's/\\/\\\\/g; s/"/\\"/g')"
+
+    cat <<EOF
+{
+  "running": ${_running},
+  "pid": "${_pid}",
+  "lighttpd_pid": "${_lhttpd_pid}",
+  "zapret_version": "${_zap_ver}",
+  "wan_iface": "${_wan}",
+  "dpi_profile": "${DPI_PROFILE}",
+  "quic_mode": "${QUIC_MODE}",
+  "filter_mode": "${FILTER_MODE}",
+  "scope_mode": "${SCOPE_MODE}",
+  "stream_pack": "${STREAM_PACK}",
+  "ipv6_enabled": "${IPV6_ENABLED}",
+  "custom_opt": "${_safe_custom}",
+  "mem_total_mb": ${_mem_total},
+  "mem_used_mb": ${_mem_used},
+  "load_avg": "${_load}",
+  "uptime": "${_uptime}",
+  "queue_drops": ${_q_drops},
+  "nfqws_rss_kb": ${_nfq_rss},
+  "conntrack_count": ${_ct_cnt},
+  "counts": {
+    "user": ${_user_cnt},
+    "auto": ${_auto_cnt},
+    "exclude": ${_excl_cnt},
+    "clients": ${_cli_cnt}
+  }
+}
+EOF
+}
+
+test_domain() {
+    _dom="$1"
+    [ -z "$_dom" ] && { echo '{"ok":false,"error":"Domain belirtilmedi"}'; return 1; }
+    # Sadece geçerli hostname karakterleri
+    _clean_dom="$(printf '%s' "$_dom" | tr -cd 'a-zA-Z0-9.-')"
+    [ -z "$_clean_dom" ] && { echo '{"ok":false,"error":"Geçersiz domain"}'; return 1; }
+
+    _dns_ip="$(nslookup "$_clean_dom" 2>/dev/null | awk '/Address/ && !/127\.0\.0\.1/ && !/#53/{ip=$NF} END{print ip}')"
+    _res="$(curl -sI -m 6 -w '%{http_code}|%{time_total}' -o /dev/null "https://${_clean_dom}/" 2>/dev/null || echo "000|0")"
+    _code="${_res%%|*}"
+    _time="${_res##*|}"
+
+    _ok="false"
+    _reason=""
+    if [ "$_code" != "000" ] && [ -n "$_code" ]; then
+        _ok="true"
+    else
+        if [ -z "$_dns_ip" ]; then
+            _reason="DNS çözümlemesi başarısız — Keenetic DNS (DoH/DoT) ayarınızı kontrol edin."
+        elif printf '%s' "$_dns_ip" | grep -qE '^(195\.175\.|127\.0\.|0\.0\.0\.0)'; then
+            _reason="İSS DNS yönlendirmesi tespit edildi — Modemden DoH/DoT (1.1.1.1) aktif edin."
+        else
+            _reason="DPI veya zaman aşımı engeli — Farklı bir DPI profili (Dengeli veya Agresif) deneyin."
+        fi
+    fi
+
+    printf '{"ok":%s,"domain":"%s","dns_ip":"%s","http_code":"%s","time_sec":"%s","reason":"%s"}\n' \
+        "$_ok" "$_clean_dom" "${_dns_ip:-Bilinmiyor}" "${_code:-000}" "${_time:-0}" "$_reason"
+}
+
+lan_devices_json() {
+    printf '{"ok":true,"devices":['
+    _first=1
+    # /proc/net/arp üzerinden aktif LAN cihazlarını oku (192.168.x.x / 10.x / 172.x, flags != 0x0)
+    if [ -r /proc/net/arp ]; then
+        awk 'NR>1 && $3!="0x0" && $4!="00:00:00:00:00:00" {print $1 "|" $4 "|" $6}' /proc/net/arp 2>/dev/null | sort -u | while IFS='|' read -r _ip _mac _dev; do
+            _host=""
+            # Varsa dnsmasq/dhcp lease dosyasından cihaz adını al
+            for lf in /tmp/dhcp.leases /var/lib/misc/dnsmasq.leases /opt/var/lib/misc/dnsmasq.leases; do
+                if [ -r "$lf" ]; then
+                    _host="$(awk -v ip="$_ip" '$3==ip && $4!="*"{print $4; exit}' "$lf" 2>/dev/null)"
+                    [ -n "$_host" ] && break
+                fi
+            done
+            _esc_host="$(printf '%s' "${_host:-Cihaz}" | tr -cd 'a-zA-Z0-9._ -')"
+            if [ "$_first" = "1" ]; then
+                printf '{"ip":"%s","mac":"%s","name":"%s","iface":"%s"}' "$_ip" "$_mac" "$_esc_host" "$_dev"
+                _first=0
+            else
+                printf ',{"ip":"%s","mac":"%s","name":"%s","iface":"%s"}' "$_ip" "$_mac" "$_esc_host" "$_dev"
+            fi
+        done
+    fi
+    printf ']}\n'
+}
+
+health_check_json() {
+    _score=0
+    _total=5
+    printf '{"ok":true,"results":['
+    _first=1
+    for _dom in discord.com kick.com twitch.tv roblox.com youtube.com; do
+        _res="$(curl -sI -m 4 -w '%{http_code}|%{time_total}' -o /dev/null "https://${_dom}/" 2>/dev/null || echo "000|0")"
+        _code="${_res%%|*}"
+        _time="${_res##*|}"
+        _ok="false"
+        if [ "$_code" != "000" ] && [ -n "$_code" ]; then
+            _ok="true"
+            _score=$((_score + 1))
+        fi
+        if [ "$_first" = "1" ]; then
+            printf '{"domain":"%s","ok":%s,"code":"%s","time":"%s"}' "$_dom" "$_ok" "$_code" "$_time"
+            _first=0
+        else
+            printf ',{"domain":"%s","ok":%s,"code":"%s","time":"%s"}' "$_dom" "$_ok" "$_code" "$_time"
+        fi
+    done
+    # DNS kontrolü: 1.1.1.1 üzerinden çözümleniyor mu
+    _dns_ok="false"
+    _tt_ip="$(nslookup discord.com 2>/dev/null | awk '/Address/ && !/127\.0\.0\.1/ && !/#53/{ip=$NF} END{print ip}')"
+    [ -n "$_tt_ip" ] && _dns_ok="true"
+    printf '],"score":%d,"total":%d,"dns_ok":%s}\n' "$_score" "$_total" "$_dns_ok"
+}
+
+factory_reset() {
+    rm -f "$ZPRO_CONF"
+    init_defaults
+    stop_nfqws
+    sleep 1
+    start_nfqws
+    log_msg "Fabrika varsayılan ayarlarına sıfırlandı."
+}
+
+self_update() {
+    [ -f "${ZPRO_DIR}/config/repo.conf" ] && . "${ZPRO_DIR}/config/repo.conf"
+    ZPRO_REPO="${ZPRO_REPO:-Zaptomark/keenetic-zapret-pro}"
+    ZPRO_BRANCH="${ZPRO_BRANCH:-main}"
+    RAW_BASE="https://raw.githubusercontent.com/${ZPRO_REPO}/${ZPRO_BRANCH}"
+
+    echo "[INFO] GitHub üzerinden güncelleme alınıyor (${ZPRO_REPO})..."
+    log_msg "GitHub üzerinden güncelleme kontrol ediliyor (${ZPRO_REPO})..."
+    for f in scripts/zpro-core.sh scripts/zpro-cli.sh scripts/000-zpro.sh lists/streaming-cdn.txt lists/exclude-default.txt web/index.html web/style.css web/app.js web/cgi-bin/api.cgi; do
+        printf "  -> %s ... " "$f"
+        if curl -fsSL "${RAW_BASE}/${f}" -o "${ZPRO_DIR}/${f}.new" && mv "${ZPRO_DIR}/${f}.new" "${ZPRO_DIR}/${f}"; then
+            echo "OK"
+        else
+            echo "HATA"
+            echo "  [SEBEP] GitHub'a erişilemedi veya dosya bulunamadı ($f). İnternet/DNS bağlantınızı ve reponun Public olduğunu kontrol edin."
+            rm -f "${ZPRO_DIR}/${f}.new"
+            log_msg "Güncelleme hatası: $f indirilemedi."
+            return 1
+        fi
+    done
+    chmod +x "${ZPRO_DIR}/scripts/"*.sh "${ZPRO_DIR}/web/cgi-bin/api.cgi"
+    cp -f "${ZPRO_DIR}/scripts/000-zpro.sh" /opt/etc/ndm/netfilter.d/000-zpro.sh
+    chmod +x /opt/etc/ndm/netfilter.d/000-zpro.sh
+    log_msg "Güncelleme başarıyla tamamlandı!"
+    echo "[OK] Dosyalar güncellendi, servis yeniden başlatılıyor..."
+    stop_nfqws
+    start_nfqws
+    echo "[OK] Güncelleme tamamlandı!"
+}
+
+case "${1:-}" in
+    init-defaults)  init_defaults ;;
+    start)          start_nfqws ;;
+    stop)           stop_nfqws ;;
+    restart)        stop_nfqws; sleep 1; start_nfqws ;;
+    apply-firewall) apply_firewall ;;
+    status)
+        if pgrep -x nfqws2 >/dev/null 2>&1; then
+            echo "ZPro (nfqws2) ÇALIŞIYOR (PID: $(pgrep -x nfqws2 | head -n1))"
+            exit 0
+        else
+            echo "ZPro (nfqws2) DURDU"
+            exit 1
+        fi
+        ;;
+    status-json)    status_json ;;
+    lan-devices)    lan_devices_json ;;
+    health-check)   health_check_json ;;
+    factory-reset)  factory_reset ;;
+    test-domain)    test_domain "${2:-}" ;;
+    update)         self_update ;;
+    *)
+        echo "Kullanım: $0 {start|stop|restart|status|status-json|apply-firewall|test-domain <dom>|update|init-defaults}"
+        exit 1
+        ;;
+esac

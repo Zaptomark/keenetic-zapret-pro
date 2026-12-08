@@ -1,0 +1,429 @@
+const API = '/cgi-bin/api.cgi';
+
+let currentListType = 'clients';
+let currentListItems = [];
+let privacyHidden = true;
+
+const PROFILE_NAMES = {
+  tt_stream_opt: 'TT Fiber Akıllı Mod',
+  tt_fiber_ttl3: 'TT Fiber Dengeli (TTL3)',
+  tt_fiber_ttl2: 'Klasik TTL2 Fake',
+  tt_aggressive: 'Agresif Mod (Disorder)',
+  superonline_fiber: 'Superonline Fiber (TTL6)',
+  turknet_gigafiber: 'TurkNet GigaFiber',
+  kablonet: 'Kablonet / Türksat',
+  vodafone: 'Vodafone Net',
+  passthrough: 'Geçiş Modu (Kapalı)',
+  custom: 'Özel NFQWS2_OPT'
+};
+
+const QUIC_NAMES = {
+  tcp_force: 'TCP Öncelikli (HTTP/2)',
+  bypass: 'Akıllı QUIC Bypass',
+  passthrough: 'Passthrough'
+};
+
+const FILTER_NAMES = {
+  none: 'Tüm Siteler (Global)',
+  autohostlist: 'Akıllı Liste (Auto)',
+  hostlist: 'Sadece Liste'
+};
+
+function showToast(msg, isErr = false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.borderColor = isErr ? '#ef4444' : '#10b981';
+  t.classList.remove('hidden');
+  setTimeout(() => t.classList.add('hidden'), 3200);
+}
+
+async function apiGet(params) {
+  const qs = new URLSearchParams({ ...params, _t: Date.now() }).toString();
+  const res = await fetch(`${API}?${qs}`, { cache: 'no-store' });
+  return res.json();
+}
+
+async function apiPost(action, data = {}) {
+  const body = new URLSearchParams({ action, ...data }).toString();
+  const res = await fetch(`${API}?action=${encodeURIComponent(action)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body
+  });
+  return res.json();
+}
+
+async function refreshStatus(syncForm = false) {
+  try {
+    const s = await apiGet({ action: 'status' });
+    const pill = document.getElementById('status-pill');
+    const stText = document.getElementById('status-text');
+
+    if (s.running) {
+      pill.className = 'status-pill online';
+      stText.textContent = `Çalışıyor (PID ${s.pid})`;
+      document.getElementById('stat-engine').textContent = 'Aktif';
+    } else {
+      pill.className = 'status-pill offline';
+      stText.textContent = 'Durdu';
+      document.getElementById('stat-engine').textContent = 'Durdu';
+    }
+
+    const rssMb = s.nfqws_rss_kb ? `${(s.nfqws_rss_kb / 1024).toFixed(1)} MB` : '-';
+    document.getElementById('stat-ver').textContent = `Zapret2 ${s.zapret_version} • RAM: ${rssMb}`;
+    document.getElementById('ver-badge').textContent = s.zapret_version || 'v2';
+    document.getElementById('stat-quic').textContent = QUIC_NAMES[s.quic_mode] || s.quic_mode;
+    document.getElementById('stat-profile').textContent = `Profil: ${PROFILE_NAMES[s.dpi_profile] || s.dpi_profile}`;
+
+    const memPct = s.mem_total_mb ? Math.min(100, Math.round((s.mem_used_mb / s.mem_total_mb) * 100)) : 0;
+    document.getElementById('stat-mem').textContent = `${s.mem_used_mb} / ${s.mem_total_mb} MB`;
+    document.getElementById('mem-bar').style.width = `${memPct}%`;
+    document.getElementById('stat-uptime').textContent = `Yük: ${s.load_avg} • ${s.uptime}`;
+
+    document.getElementById('stat-wan-big').textContent = s.wan_iface || '-';
+    document.getElementById('stat-drops').textContent = `Bağlantı: ${s.conntrack_count || 0} • Kayıp: ${s.queue_drops}`;
+
+    document.getElementById('active-filter-badge').textContent = FILTER_NAMES[s.filter_mode] || s.filter_mode;
+    document.getElementById('pp-quic').textContent = s.quic_mode === 'tcp_force' ? 'TCP Zorla' : (s.quic_mode === 'bypass' ? 'UDP Fake' : 'Kapalı');
+
+    if (s.counts) {
+      document.getElementById('cnt-user').textContent = s.counts.user;
+      document.getElementById('cnt-auto').textContent = s.counts.auto;
+      document.getElementById('cnt-exclude').textContent = s.counts.exclude;
+      document.getElementById('cnt-clients').textContent = s.counts.clients;
+    }
+
+    if (syncForm) {
+      const radio = document.querySelector(`input[name="dpi_profile"][value="${s.dpi_profile}"]`);
+      if (radio) radio.checked = true;
+      const fRadio = document.querySelector(`input[name="filter_mode_radio"][value="${s.filter_mode || 'none'}"]`);
+      if (fRadio) fRadio.checked = true;
+      document.getElementById('quic_mode').value = s.quic_mode || 'tcp_force';
+      document.getElementById('scope_mode').value = s.scope_mode || 'global';
+      document.getElementById('stream_pack').checked = s.stream_pack === '1';
+      document.getElementById('ipv6_enabled').checked = s.ipv6_enabled === '1';
+      document.getElementById('custom_opt').value = s.custom_opt || '';
+      toggleCustomBox();
+    }
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+function toggleCustomBox() {
+  const checked = document.querySelector('input[name="dpi_profile"]:checked');
+  const box = document.getElementById('custom-opt-wrap');
+  if (checked && checked.value === 'custom') box.classList.remove('hidden');
+  else box.classList.add('hidden');
+}
+
+// Tabs
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+    if (btn.dataset.tab === 'lists') {
+      loadList(currentListType);
+    }
+    if (btn.dataset.tab === 'logs') loadLogs();
+  });
+});
+
+document.querySelectorAll('input[name="dpi_profile"]').forEach(r => {
+  r.addEventListener('change', toggleCustomBox);
+});
+
+async function saveSettings() {
+  const prof = document.querySelector('input[name="dpi_profile"]:checked')?.value || 'tt_fiber_ttl3';
+  const fmode = document.querySelector('input[name="filter_mode_radio"]:checked')?.value || 'none';
+  const payload = {
+    dpi_profile: prof,
+    quic_mode: document.getElementById('quic_mode').value,
+    filter_mode: fmode,
+    scope_mode: document.getElementById('scope_mode').value,
+    stream_pack: document.getElementById('stream_pack').checked ? '1' : '0',
+    ipv6_enabled: document.getElementById('ipv6_enabled').checked ? '1' : '0',
+    has_custom: '1',
+    custom_opt: document.getElementById('custom_opt').value
+  };
+  showToast('Ayarlar uygulanıyor, nfqws2 yeniden başlatılıyor...');
+  const res = await apiPost('save_settings', payload);
+  if (res.ok) {
+    showToast('Ayarlar başarıyla kaydedildi!');
+    refreshStatus(false);
+  } else {
+    showToast('Hata oluştu!', true);
+  }
+}
+
+document.getElementById('btn-save-settings').addEventListener('click', saveSettings);
+document.querySelectorAll('input[name="filter_mode_radio"]').forEach(r => r.addEventListener('change', saveSettings));
+
+// Topbar Actions
+document.getElementById('btn-restart').addEventListener('click', async () => {
+  showToast('Zapret Pro yeniden başlatılıyor...');
+  await apiPost('service', { cmd: 'restart' });
+  setTimeout(() => refreshStatus(false), 1200);
+});
+
+document.getElementById('btn-stop').addEventListener('click', async () => {
+  await apiPost('service', { cmd: 'stop' });
+  showToast('Zapret Pro durduruldu.');
+  refreshStatus(false);
+});
+
+document.getElementById('btn-reset').addEventListener('click', async () => {
+  if (!confirm('Tüm ayarlar TT 1000M varsayılanlarına sıfırlansın mı?')) return;
+  showToast('Varsayılan ayarlara sıfırlanıyor...');
+  await apiPost('factory_reset');
+  setTimeout(() => refreshStatus(true), 1200);
+});
+
+document.getElementById('btn-update').addEventListener('click', async () => {
+  showToast('GitHub üzerinden güncelleniyor...');
+  const res = await apiPost('update');
+  if (res.ok) {
+    showToast('Güncelleme tamamlandı! Sayfa yenileniyor...');
+    setTimeout(() => location.reload(), 1500);
+  } else {
+    showToast(res.error || 'Güncelleme başarısız.', true);
+  }
+});
+
+// LAN Device Scanner (On-demand only for privacy)
+async function scanLanDevices() {
+  const grid = document.getElementById('lan-devices-grid');
+  const hideBtn = document.getElementById('btn-hide-lan');
+  grid.classList.remove('hidden');
+  hideBtn.classList.remove('hidden');
+  grid.innerHTML = '<div style="color:var(--muted);padding:10px;">Ağ taranıyor...</div>';
+  try {
+    const res = await apiGet({ action: 'lan_devices' });
+    const devs = res.devices || [];
+    if (!devs.length) {
+      grid.innerHTML = '<div style="color:var(--muted);padding:10px;">Aktif cihaz bulunamadı.</div>';
+      return;
+    }
+    grid.innerHTML = devs.map(d => `
+      <div class="domain-item">
+        <div class="dev-meta">
+          <span class="dev-name">${d.name}</span>
+          <span class="dev-ip">${d.ip} • ${d.mac}</span>
+        </div>
+        <button class="btn btn-primary-soft btn-xs" onclick="addClientIp('${d.ip}')">+ Ekle</button>
+      </div>
+    `).join('');
+  } catch (e) {
+    grid.innerHTML = '<div style="color:var(--muted);padding:10px;">Tarama başarısız.</div>';
+  }
+}
+
+document.getElementById('btn-hide-lan').addEventListener('click', () => {
+  document.getElementById('lan-devices-grid').classList.add('hidden');
+  document.getElementById('btn-hide-lan').classList.add('hidden');
+});
+
+window.addClientIp = async function(ip) {
+  const res = await apiPost('add_list', { type: 'clients', item: ip });
+  if (res.ok) {
+    showToast(`${ip} Smart Cihazlara eklendi!`);
+    if (currentListType === 'clients') loadList('clients');
+    refreshStatus(false);
+  }
+};
+document.getElementById('btn-scan-lan').addEventListener('click', scanLanDevices);
+
+// Lists & Privacy
+document.querySelectorAll('.subtab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.subtab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    loadList(btn.dataset.list);
+  });
+});
+
+function updatePrivacyUI() {
+  const isSensitive = (currentListType === 'user' || currentListType === 'auto');
+  const notice = document.getElementById('list-privacy-notice');
+  const container = document.getElementById('list-container');
+  const privBtn = document.getElementById('btn-privacy-toggle');
+
+  privBtn.textContent = privacyHidden ? '👁️ Domainleri Göster' : '🙈 Domainleri Gizle';
+
+  if (isSensitive && privacyHidden) {
+    notice.classList.remove('hidden');
+    container.classList.add('hidden');
+  } else {
+    notice.classList.add('hidden');
+    container.classList.remove('hidden');
+  }
+}
+
+document.getElementById('btn-privacy-toggle').addEventListener('click', () => {
+  privacyHidden = !privacyHidden;
+  updatePrivacyUI();
+});
+document.getElementById('btn-reveal-list').addEventListener('click', () => {
+  privacyHidden = false;
+  updatePrivacyUI();
+});
+
+async function loadList(type) {
+  currentListType = type;
+  document.getElementById('btn-clear-auto').classList.toggle('hidden', type !== 'auto');
+  updatePrivacyUI();
+  const res = await apiGet({ action: 'get_list', type });
+  currentListItems = res.items || [];
+  renderList();
+}
+
+function renderList() {
+  const q = document.getElementById('list-search').value.trim().toLowerCase();
+  const container = document.getElementById('list-container');
+  const filtered = currentListItems.filter(x => x.toLowerCase().includes(q));
+  if (!filtered.length) {
+    container.innerHTML = '<div style="color:var(--muted);padding:12px;">Kayıt bulunamadı.</div>';
+    return;
+  }
+  container.innerHTML = filtered.map(item => `
+    <div class="domain-item">
+      <span>${item}</span>
+      <button class="domain-del" onclick="deleteListItem('${item.replace(/'/g, "\\'")}')">&times;</button>
+    </div>
+  `).join('');
+}
+
+document.getElementById('list-search').addEventListener('input', renderList);
+
+document.getElementById('btn-list-add').addEventListener('click', async () => {
+  const inp = document.getElementById('list-add-input');
+  const item = inp.value.trim();
+  if (!item) return;
+  const target = currentListType === 'auto' ? 'user' : currentListType;
+  const res = await apiPost('add_list', { type: target, item });
+  if (res.ok) {
+    inp.value = '';
+    showToast(`${item} eklendi!`);
+    loadList(target);
+    refreshStatus(false);
+  }
+});
+
+window.deleteListItem = async function(item) {
+  const res = await apiPost('del_list', { type: currentListType, item });
+  if (res.ok) {
+    showToast(`${item} silindi.`);
+    loadList(currentListType);
+    refreshStatus(false);
+  }
+};
+
+document.getElementById('btn-clear-auto').addEventListener('click', async () => {
+  await apiPost('clear_auto');
+  showToast('Autohostlist temizlendi.');
+  loadList('auto');
+  refreshStatus(false);
+});
+
+// Live Domain Test & 5-Point Health Check
+async function runDomainTest(dom) {
+  const out = document.getElementById('test-result');
+  out.classList.remove('hidden');
+  out.innerHTML = `⏳ <strong>${dom}</strong> router üzerinden test ediliyor...`;
+  const res = await apiGet({ action: 'test_domain', domain: dom });
+  if (res.ok) {
+    out.innerHTML = `✅ <strong>${res.domain}</strong> erişilebilir! <br>
+      <span style="color:var(--muted)">DNS IP: ${res.dns_ip} &bull; HTTP Kodu: <b>${res.http_code}</b> &bull; Yanıt Süresi: <b>${res.time_sec} sn</b></span>`;
+  } else {
+    out.innerHTML = `❌ <strong>${res.domain || dom}</strong> yanıt vermedi (HTTP ${res.http_code || '000'}). <br>
+      <span style="color:#fbbf24">Sebep: ${res.reason || 'Bağlantı kurulamadı.'}</span><br>
+      <span style="color:var(--muted)">DNS IP: ${res.dns_ip || '-'}</span>`;
+  }
+}
+
+document.getElementById('btn-run-test').addEventListener('click', () => {
+  const dom = document.getElementById('test-domain-input').value.trim();
+  if (dom) runDomainTest(dom);
+});
+
+document.querySelectorAll('.chip').forEach(c => {
+  c.addEventListener('click', () => {
+    document.getElementById('test-domain-input').value = c.dataset.dom;
+    runDomainTest(c.dataset.dom);
+  });
+});
+
+document.getElementById('btn-health-check').addEventListener('click', async () => {
+  const box = document.getElementById('health-result');
+  box.classList.remove('hidden');
+  box.innerHTML = '⏳ 5 platform ve DNS tutarlılığı test ediliyor (yaklaşık 5 sn)...';
+  const res = await apiGet({ action: 'health_check' });
+  const rows = (res.results || []).map(r => `
+    <div class="health-row">
+      <span>${r.ok ? '✅' : '❌'} ${r.domain}</span>
+      <span style="color:var(--muted)">HTTP ${r.code} • ${r.time}s</span>
+    </div>
+  `).join('');
+  box.innerHTML = `
+    <div class="health-score">Skor: ${res.score} / ${res.total} ${res.dns_ok ? '• DNS OK' : '• DNS Uyarı'}</div>
+    ${rows}
+  `;
+});
+
+// Logs
+async function loadLogs() {
+  const box = document.getElementById('log-box');
+  try {
+    const res = await apiGet({ action: 'logs' });
+    box.textContent = (res.lines && res.lines.length) ? res.lines.join('\n') : 'Henüz log kaydı yok.';
+    box.scrollTop = box.scrollHeight;
+  } catch (e) {
+    box.textContent = 'Loglar okunurken hata oluştu.';
+  }
+}
+document.getElementById('btn-refresh-logs').addEventListener('click', loadLogs);
+
+// Theme Customizer (Full 2-tone palette)
+const THEMES = {
+  emerald: { accent: '#10b981', a2: '#06b6d4', soft: 'rgba(16,185,129,0.14)', border: 'rgba(16,185,129,0.45)', glow: 'rgba(16,185,129,0.35)', btnText: '#022c22' },
+  cyan:    { accent: '#06b6d4', a2: '#3b82f6', soft: 'rgba(6,182,212,0.14)',  border: 'rgba(6,182,212,0.45)',  glow: 'rgba(6,182,212,0.35)',  btnText: '#082f49' },
+  violet:  { accent: '#8b5cf6', a2: '#ec4899', soft: 'rgba(139,92,246,0.16)', border: 'rgba(139,92,246,0.50)', glow: 'rgba(139,92,246,0.38)', btnText: '#ffffff' },
+  rose:    { accent: '#f43f5e', a2: '#f97316', soft: 'rgba(244,63,94,0.15)',  border: 'rgba(244,63,94,0.48)',  glow: 'rgba(244,63,94,0.35)',  btnText: '#ffffff' },
+  amber:   { accent: '#f59e0b', a2: '#eab308', soft: 'rgba(245,158,11,0.15)', border: 'rgba(245,158,11,0.48)', glow: 'rgba(245,158,11,0.35)', btnText: '#271a00' }
+};
+
+function applyTheme(name) {
+  const t = THEMES[name] || THEMES.emerald;
+  const r = document.documentElement.style;
+  r.setProperty('--accent', t.accent);
+  r.setProperty('--accent-2', t.a2);
+  r.setProperty('--accent-soft', t.soft);
+  r.setProperty('--accent-border', t.border);
+  r.setProperty('--accent-glow', t.glow);
+  r.setProperty('--btn-text', t.btnText);
+  document.querySelectorAll('.tdot').forEach(d => d.classList.toggle('active', d.dataset.theme === name));
+  localStorage.setItem('zpro_theme', name);
+}
+
+document.querySelectorAll('.tdot').forEach(d => {
+  d.addEventListener('click', () => applyTheme(d.dataset.theme));
+});
+applyTheme(localStorage.getItem('zpro_theme') || 'emerald');
+
+// ISP Quick Chips
+document.querySelectorAll('.isp-chip').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const r = document.querySelector(`input[name="dpi_profile"][value="${btn.dataset.prof}"]`);
+    if (r) {
+      r.checked = true;
+      toggleCustomBox();
+      showToast(`${btn.textContent} profili seçildi — Kaydet'e basarak uygulayabilirsiniz.`);
+    }
+  });
+});
+
+// Init
+refreshStatus(true);
+setInterval(() => refreshStatus(false), 6000);

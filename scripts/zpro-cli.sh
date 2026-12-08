@@ -1,0 +1,384 @@
+#!/bin/sh
+# ==============================================================================
+# Keenetic Zapret Pro (ZPro) - PuTTY Terminal Menüsü (`zpro`)
+# ==============================================================================
+
+PATH=/opt/sbin:/opt/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ZPRO_DIR="/opt/zapret-pro"
+ZPRO_CORE="${ZPRO_DIR}/scripts/zpro-core.sh"
+ZPRO_CONF="${ZPRO_DIR}/config/zpro.conf"
+IPSET_DIR="/opt/zapret2/ipset"
+USER_LIST="${IPSET_DIR}/zapret-hosts-user.txt"
+ZPRO_CLIENTS="${ZPRO_DIR}/config/clients.txt"
+
+CYAN='\033[0;36m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+RED='\033[0;31m'
+GRAY='\033[0;90m'
+BOLD='\033[1m'
+NC='\033[0m'
+
+pause_key() {
+    printf "\n  Devam etmek için Enter'a basın..."
+    read -r _
+}
+
+confirm_yes() {
+    # $1 = soru, $2 = default (e/h)
+    _def="${2:-e}"
+    if [ "$_def" = "e" ]; then
+        printf "  %s [E/h]: " "$1"
+    else
+        printf "  %s [e/H]: " "$1"
+    fi
+    read -r _ans
+    [ -z "$_ans" ] && _ans="$_def"
+    case "$_ans" in
+        e|E|y|Y) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+set_conf_val() {
+    _k="$1" _v="$2"
+    [ -f "$ZPRO_CONF" ] || "$ZPRO_CORE" init-defaults >/dev/null 2>&1
+    if grep -q "^${_k}=" "$ZPRO_CONF" 2>/dev/null; then
+        sed -i "s|^${_k}=.*|${_k}=\"${_v}\"|" "$ZPRO_CONF"
+    else
+        echo "${_k}=\"${_v}\"" >> "$ZPRO_CONF"
+    fi
+}
+
+pretty_profile() {
+    case "${1:-}" in
+        tt_fiber_ttl3)     echo "Türk Telekom (Dengeli TTL3 + Multisplit)" ;;
+        tt_stream_opt)     echo "Türk Telekom (Fiber Akıllı Multisplit)" ;;
+        tt_fiber_ttl2)     echo "Klasik TTL2 Fake" ;;
+        superonline_fiber) echo "Turkcell Superonline (Hostcase + TTL6)" ;;
+        turknet_gigafiber) echo "TurkNet (GigaFiber / VDSL)" ;;
+        kablonet)          echo "Kablonet / Türksat (Multidisorder)" ;;
+        vodafone)          echo "Vodafone Net (UnixEOL + TTL4)" ;;
+        tt_aggressive)     echo "Agresif Mod (Multidisorder + Seqovl)" ;;
+        passthrough)       echo "Geçiş Modu (Bypass Kapalı)" ;;
+        custom)            echo "Özel NFQWS2 Parametresi" ;;
+        *)                 echo "${1:-Bilinmiyor}" ;;
+    esac
+}
+
+pretty_filter() {
+    case "${1:-}" in
+        none)         echo "Tüm Siteler (Global)" ;;
+        autohostlist) echo "Akıllı Liste (Autohostlist)" ;;
+        hostlist)     echo "Sadece Kullanıcı Listesi" ;;
+        *)            echo "${1:-Global}" ;;
+    esac
+}
+
+pretty_quic() {
+    case "${1:-}" in
+        tcp_force)   echo "TCP Öncelikli (HTTP/2 Optimize)" ;;
+        bypass)      echo "Akıllı QUIC Bypass (UDP Fake)" ;;
+        passthrough) echo "QUIC Dokunma (Passthrough)" ;;
+        *)           echo "${1:-TCP Öncelikli}" ;;
+    esac
+}
+
+menu_isp() {
+    clear 2>/dev/null || true
+    printf "${CYAN}${BOLD}--- İSS & DPI Profili Seçimi ---${NC}\n\n"
+    echo " [1] Türk Telekom — Dengeli (TTL3 Fake + Multisplit)"
+    echo " [2] Türk Telekom — Fiber Akıllı (Multisplit)"
+    echo " [3] Turkcell Superonline — Fiber (Hostcase + TTL6)"
+    echo " [4] TurkNet — GigaFiber / VDSL (Multisplit)"
+    echo " [5] Kablonet / Türksat — Multidisorder"
+    echo " [6] Vodafone Net — UnixEOL + TTL4"
+    echo " [7] Agresif Mod (Tüm İSS'ler İçin Sıkı DPI Çözümü)"
+    echo " [8] Geçiş Modu (Bypass Geçici Kapalı)"
+    echo " [0] Ana Menüye Dön"
+    printf "\n  Seçiminiz [0-8]: "
+    read -r p
+    _new=""
+    case "$p" in
+        1) _new="tt_fiber_ttl3" ;;
+        2) _new="tt_stream_opt" ;;
+        3) _new="superonline_fiber" ;;
+        4) _new="turknet_gigafiber" ;;
+        5) _new="kablonet" ;;
+        6) _new="vodafone" ;;
+        7) _new="tt_aggressive" ;;
+        8) _new="passthrough" ;;
+        0) return 0 ;;
+        *) printf "\n  ${RED}[HATA]${NC} Geçersiz seçim!\n"; pause_key; return 0 ;;
+    esac
+    if confirm_yes "Profil '$(pretty_profile "$_new")' olarak değiştirilsin mi?" "e"; then
+        set_conf_val DPI_PROFILE "$_new"
+        printf "  ${CYAN}[INFO]${NC} Ayar uygulanıyor ve motor yeniden başlatılıyor...\n"
+        "$ZPRO_CORE" restart >/dev/null 2>&1
+        printf "  ${GREEN}[OK]${NC} Profil güncellendi ve aktif edildi!\n"
+    else
+        printf "  ${YELLOW}[İPTAL]${NC} Değişiklik yapılmadı.\n"
+    fi
+    pause_key
+}
+
+menu_filter() {
+    clear 2>/dev/null || true
+    printf "${CYAN}${BOLD}--- Filtreleme, Kapsam & Protokol ---${NC}\n\n"
+    echo " [1] Filtre: Tüm Siteler (Global - Önerilen)"
+    echo " [2] Filtre: Akıllı Liste (Autohostlist)"
+    echo " [3] Filtre: Sadece Kullanıcı Listesi (Hostlist)"
+    echo " [4] Ağ Kapsamı: Tüm Ev Ağı / Sadece Seçili Cihazlar"
+    echo " [5] QUIC Modu: TCP Öncelikli / Akıllı Bypass / Passthrough"
+    echo " [0] Ana Menüye Dön"
+    printf "\n  Seçiminiz [0-5]: "
+    read -r f
+    case "$f" in
+        1) set_conf_val FILTER_MODE "none"; _msg="Filtre: Tüm Siteler (Global)" ;;
+        2) set_conf_val FILTER_MODE "autohostlist"; _msg="Filtre: Akıllı Liste (Autohostlist)" ;;
+        3) set_conf_val FILTER_MODE "hostlist"; _msg="Filtre: Sadece Kullanıcı Listesi" ;;
+        4)
+            printf "  Kapsam ([1] Tüm Ağ, [2] Sadece Seçili Cihazlar): "
+            read -r sc
+            if [ "$sc" = "2" ]; then
+                set_conf_val SCOPE_MODE "smart"; _msg="Kapsam: Seçili Cihazlar (Smart)"
+            else
+                set_conf_val SCOPE_MODE "global"; _msg="Kapsam: Tüm Ev Ağı"
+            fi
+            ;;
+        5)
+            printf "  QUIC ([1] TCP Öncelikli, [2] Akıllı Bypass, [3] Passthrough): "
+            read -r qm
+            case "$qm" in
+                2) set_conf_val QUIC_MODE "bypass"; _msg="QUIC: Akıllı Bypass" ;;
+                3) set_conf_val QUIC_MODE "passthrough"; _msg="QUIC: Passthrough" ;;
+                *) set_conf_val QUIC_MODE "tcp_force"; _msg="QUIC: TCP Öncelikli" ;;
+            esac
+            ;;
+        0) return 0 ;;
+        *) printf "\n  ${RED}[HATA]${NC} Geçersiz seçim!\n"; pause_key; return 0 ;;
+    esac
+    printf "  ${CYAN}[INFO]${NC} Ayar kaydediliyor ve servis yeniden başlatılıyor...\n"
+    "$ZPRO_CORE" restart >/dev/null 2>&1
+    printf "  ${GREEN}[OK]${NC} %s olarak uygulandı!\n" "$_msg"
+    pause_key
+}
+
+menu_lists() {
+    clear 2>/dev/null || true
+    printf "${CYAN}${BOLD}--- Domain & Cihaz Yönetimi ---${NC}\n\n"
+    echo " [1] Kullanıcı Listesine Domain Ekle"
+    echo " [2] Smart Mod İçin Cihaz IP Adresi Ekle"
+    echo " [0] Ana Menüye Dön"
+    printf "\n  Seçiminiz [0-2]: "
+    read -r lc
+    case "$lc" in
+        1)
+            printf "  Domain (örn: discord.com): "
+            read -r dom
+            dom="$(printf '%s' "$dom" | tr -cd 'a-zA-Z0-9.-' | tr 'A-Z' 'a-z')"
+            if [ -n "$dom" ]; then
+                touch "$USER_LIST"
+                if grep -qxF "$dom" "$USER_LIST" 2>/dev/null; then
+                    printf "  ${YELLOW}[BİLGİ]${NC} %s zaten listede mevcut.\n" "$dom"
+                else
+                    echo "$dom" >> "$USER_LIST"
+                    "$ZPRO_CORE" restart >/dev/null 2>&1
+                    printf "  ${GREEN}[OK]${NC} %s listeye eklendi ve uygulandı.\n" "$dom"
+                fi
+            else
+                printf "  ${RED}[HATA]${NC} Geçerli bir domain girmediniz.\n"
+            fi
+            pause_key
+            ;;
+        2)
+            printf "  Cihaz IP (örn: 192.168.1.50): "
+            read -r cip
+            cip="$(printf '%s' "$cip" | tr -cd '0-9.')"
+            if [ -n "$cip" ]; then
+                touch "$ZPRO_CLIENTS"
+                if grep -qxF "$cip" "$ZPRO_CLIENTS" 2>/dev/null; then
+                    printf "  ${YELLOW}[BİLGİ]${NC} %s zaten Smart listede mevcut.\n" "$cip"
+                else
+                    echo "$cip" >> "$ZPRO_CLIENTS"
+                    "$ZPRO_CORE" restart >/dev/null 2>&1
+                    printf "  ${GREEN}[OK]${NC} %s Smart Cihazlara eklendi ve uygulandı.\n" "$cip"
+                fi
+            else
+                printf "  ${RED}[HATA]${NC} Geçerli bir IP girmediniz.\n"
+            fi
+            pause_key
+            ;;
+        0) return 0 ;;
+    esac
+}
+
+run_pretty_tests() {
+    printf "\n  Test edilecek domain (5'li Sağlık Testi için Enter): "
+    read -r dom
+    echo ""
+    if [ -z "$dom" ]; then
+        printf "  ${CYAN}[INFO]${NC} 5 popüler platform ve DNS test ediliyor, lütfen bekleyin...\n\n"
+        for d in discord.com kick.com twitch.tv roblox.com youtube.com; do
+            _r="$("$ZPRO_CORE" test-domain "$d")"
+            _ok="$(printf '%s' "$_r" | sed -n 's/.*"ok":\([a-z]*\).*/\1/p')"
+            _code="$(printf '%s' "$_r" | sed -n 's/.*"http_code":"\([^"]*\)".*/\1/p')"
+            _time="$(printf '%s' "$_r" | sed -n 's/.*"time_sec":"\([^"]*\)".*/\1/p')"
+            _reason="$(printf '%s' "$_r" | sed -n 's/.*"reason":"\([^"]*\)".*/\1/p')"
+            if [ "$_ok" = "true" ]; then
+                printf "   ${GREEN}[OK]${NC}   %-16s -> HTTP %-3s (%s sn)\n" "$d" "$_code" "$_time"
+            else
+                printf "   ${RED}[HATA]${NC} %-16s -> Erişilemedi (HTTP %s)\n" "$d" "${_code:-000}"
+                [ -n "$_reason" ] && printf "          ${YELLOW}Sebep:${NC} %s\n" "$_reason"
+            fi
+        done
+    else
+        printf "  ${CYAN}[INFO]${NC} %s test ediliyor...\n\n" "$dom"
+        _r="$("$ZPRO_CORE" test-domain "$dom")"
+        _ok="$(printf '%s' "$_r" | sed -n 's/.*"ok":\([a-z]*\).*/\1/p')"
+        _dns="$(printf '%s' "$_r" | sed -n 's/.*"dns_ip":"\([^"]*\)".*/\1/p')"
+        _code="$(printf '%s' "$_r" | sed -n 's/.*"http_code":"\([^"]*\)".*/\1/p')"
+        _time="$(printf '%s' "$_r" | sed -n 's/.*"time_sec":"\([^"]*\)".*/\1/p')"
+        _reason="$(printf '%s' "$_r" | sed -n 's/.*"reason":"\([^"]*\)".*/\1/p')"
+        if [ "$_ok" = "true" ]; then
+            printf "   ${GREEN}[OK]${NC} %s erişilebilir! (DNS: %s | HTTP %s | %s sn)\n" "$dom" "$_dns" "$_code" "$_time"
+        else
+            printf "   ${RED}[HATA]${NC} %s yanıt vermedi (DNS: %s | HTTP %s)\n" "$dom" "$_dns" "${_code:-000}"
+            [ -n "$_reason" ] && printf "   ${YELLOW}Sebep:${NC} %s\n" "$_reason"
+        fi
+    fi
+    pause_key
+}
+
+show_menu() {
+    clear 2>/dev/null || true
+    [ -f "$ZPRO_CONF" ] && . "$ZPRO_CONF"
+    _ip="$(ip -4 addr show br0 2>/dev/null | awk '/inet /{print $2}' | cut -d/ -f1 | head -n1)"
+    [ -z "$_ip" ] && _ip="192.168.1.1"
+    _pid="$(pgrep -x nfqws2 2>/dev/null | head -n1)"
+    if [ -n "$_pid" ]; then
+        _st="${GREEN}AKTİF (PID ${_pid})${NC}"
+    else
+        _st="${RED}DURDU${NC}"
+    fi
+    _web="$(pgrep -x lighttpd >/dev/null 2>&1 && echo "${GREEN}Açık (http://${_ip}:8088)${NC}" || echo "${YELLOW}Kapalı (Yalnızca Terminal)${NC}")"
+    _scope_lbl="Tüm Ev Ağı"
+    [ "${SCOPE_MODE:-global}" = "smart" ] && _scope_lbl="Seçili Cihazlar (Smart)"
+
+    printf "${CYAN}${BOLD}"
+    echo "============================================================"
+    echo "       KEENETIC ZAPRET PRO (ZPro) - KONTROL MERKEZİ"
+    echo "============================================================"
+    printf "${NC}"
+    printf "  Motor Durumu : %b\n" "$_st"
+    printf "  DPI Profili  : ${YELLOW}%s${NC}\n" "$(pretty_profile "${DPI_PROFILE:-tt_fiber_ttl3}")"
+    printf "  Filtreleme   : ${CYAN}%s${NC} (%s)\n" "$(pretty_filter "${FILTER_MODE:-none}")" "$_scope_lbl"
+    printf "  Protokol     : ${CYAN}%s${NC}\n" "$(pretty_quic "${QUIC_MODE:-tcp_force}")"
+    printf "  Web Paneli   : %b\n" "$_web"
+    printf "${GRAY}------------------------------------------------------------${NC}\n"
+    printf "  ${BOLD}Yönetim & Yapılandırma${NC}\n"
+    echo "   [1] İSS & DPI Profilini Değiştir"
+    echo "   [2] Filtreleme, Kapsam ve QUIC Ayarları"
+    echo "   [3] Listeye Domain veya Cihaz IP'si Ekle"
+    echo ""
+    printf "  ${BOLD}Servis & Tanılama${NC}\n"
+    echo "   [4] Servisi Yönet (Yeniden Başlat / Başlat / Durdur)"
+    echo "   [5] Bağlantı & 5'li Sağlık Testi Yap"
+    echo "   [6] Sistem Kayıtlarını (Log) Görüntüle"
+    echo ""
+    printf "  ${BOLD}Sistem${NC}\n"
+    echo "   [7] GitHub Üzerinden Güncelle"
+    echo "   [8] Web Arayüzünü Aç / Kapat"
+    echo "   [9] Zapret Pro'yu Sistemden Kaldır"
+    echo "   [0] Çıkış"
+    printf "${GRAY}------------------------------------------------------------${NC}\n"
+    printf "  Seçiminiz [0-9]: "
+}
+
+while true; do
+    show_menu
+    read -r choice
+    case "$choice" in
+        1) menu_isp ;;
+        2) menu_filter ;;
+        3) menu_lists ;;
+        4)
+            printf "\n  [1] Yeniden Başlat   [2] Başlat   [3] Durdur   [0] İptal : "
+            read -r scmd
+            case "$scmd" in
+                1)
+                    "$ZPRO_CORE" restart >/dev/null 2>&1
+                    printf "  ${GREEN}[OK]${NC} Servis yeniden başlatıldı.\n"
+                    ;;
+                2)
+                    "$ZPRO_CORE" start >/dev/null 2>&1
+                    printf "  ${GREEN}[OK]${NC} Servis başlatıldı.\n"
+                    ;;
+                3)
+                    if confirm_yes "Zapret Pro servisi durdurulsun mı?" "h"; then
+                        "$ZPRO_CORE" stop >/dev/null 2>&1
+                        printf "  ${YELLOW}[OK]${NC} Servis durduruldu.\n"
+                    fi
+                    ;;
+            esac
+            pause_key
+            ;;
+        5) run_pretty_tests ;;
+        6)
+            echo ""
+            printf "${CYAN}${BOLD}--- Son Sistem Kayıtları ---${NC}\n"
+            if [ -s "${ZPRO_DIR}/logs/zpro.log" ]; then
+                tail -n 30 "${ZPRO_DIR}/logs/zpro.log"
+            else
+                echo "  Henüz log kaydı yok."
+            fi
+            pause_key
+            ;;
+        7)
+            echo ""
+            if confirm_yes "GitHub üzerinden güncelleme kontrol edilip uygulansın mı?" "e"; then
+                if "$ZPRO_CORE" update; then
+                    printf "\n  ${GREEN}[OK]${NC} Yeni menü yükleniyor...\n"
+                    sleep 1
+                    exec /opt/bin/zpro
+                else
+                    printf "\n  ${RED}[HATA]${NC} Güncelleme sırasında bir hata oluştu.\n"
+                fi
+            else
+                printf "  ${YELLOW}[İPTAL]${NC} Güncelleme iptal edildi.\n"
+            fi
+            pause_key
+            ;;
+        8)
+            echo ""
+            if pgrep -x lighttpd >/dev/null 2>&1; then
+                if confirm_yes "Web Arayüzü kapatılsın mı?" "e"; then
+                    /opt/etc/init.d/S80lighttpd stop >/dev/null 2>&1 || true
+                    printf "  ${YELLOW}[OK]${NC} Web Arayüzü kapatıldı (yalnızca terminal aktif).\n"
+                fi
+            else
+                if confirm_yes "Web Arayüzü başlatılsın mı?" "e"; then
+                    /opt/etc/init.d/S80lighttpd start >/dev/null 2>&1 || true
+                    printf "  ${GREEN}[OK]${NC} Web Arayüzü başlatıldı.\n"
+                fi
+            fi
+            pause_key
+            ;;
+        9)
+            echo ""
+            if confirm_yes "UYARI: Zapret Pro sistemden tamamen kaldırılsın mı?" "h"; then
+                "$ZPRO_CORE" stop >/dev/null 2>&1
+                /opt/etc/init.d/S80lighttpd stop >/dev/null 2>&1 || true
+                rm -f /opt/etc/init.d/S80lighttpd /opt/etc/init.d/S90zapret-pro /opt/etc/ndm/netfilter.d/000-zpro.sh /opt/bin/zpro /opt/bin/zapret-pro
+                rm -rf "$ZPRO_DIR"
+                printf "  ${GREEN}[OK]${NC} Zapret Pro sistemden tamamen kaldırıldı.\n"
+                exit 0
+            else
+                printf "  ${YELLOW}[İPTAL]${NC} Kaldırma işlemi iptal edildi.\n"
+                pause_key
+            fi
+            ;;
+        0) exit 0 ;;
+        *) printf "\n  ${RED}[HATA]${NC} Geçersiz seçim!\n"; pause_key ;;
+    esac
+done

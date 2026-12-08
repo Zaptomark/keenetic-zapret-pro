@@ -1,0 +1,18 @@
+# DPI Bypass Harici (Yerel, Banka ve Devlet Siteleri)
+turkiye.gov.tr
+edevlet.gov.tr
+ziraatbank.com.tr
+garantibbva.com.tr
+isbank.com.tr
+yapikredi.com.tr
+akbank.com
+qnbfinansbank.com
+halkbank.com.tr
+vakifbank.com.tr
+enpara.com
+sahibinden.com
+hepsiburada.com
+trendyol.com
+n11.com
+getir.com
+yemeksepeti.com
