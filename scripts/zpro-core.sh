@@ -116,7 +116,7 @@ build_nfqws_opt() {
     load_conf
     _hl=""
     case "$FILTER_MODE" in
-        hostlist|autohostlist) _hl="<HOSTLIST>" ;;
+        hostlist|autohostlist|none) _hl="<HOSTLIST>" ;;
         *) _hl="" ;;
     esac
 
@@ -313,6 +313,9 @@ start_nfqws() {
             ;;
         autohostlist)
             _hl_args="--hostlist=${USER_LIST} --hostlist-auto=${AUTO_LIST} --hostlist-auto-fail-threshold=3 --hostlist-auto-fail-time=60 --hostlist-exclude=${EXCLUDE_LIST}"
+            ;;
+        none)
+            _hl_args="--hostlist-exclude=${EXCLUDE_LIST}"
             ;;
     esac
 
