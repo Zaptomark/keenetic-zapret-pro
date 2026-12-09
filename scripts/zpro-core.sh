@@ -87,6 +87,13 @@ sync_lists() {
     load_conf
     touch "$USER_LIST" "$EXCLUDE_LIST" "$AUTO_LIST" 2>/dev/null
 
+    # Önceki sürümden kalmış bozuk/çok uzun URL satırlarını otomatik temizle
+    for _lf in "$USER_LIST" "$EXCLUDE_LIST"; do
+        if [ -s "$_lf" ]; then
+            awk 'length($0) <= 80 && $0 !~ /^https?3a2f/' "$_lf" > "${_lf}.clean" 2>/dev/null && mv "${_lf}.clean" "$_lf"
+        fi
+    done
+
     # Varsayılan exclude listesini ekle (yoksa)
     if [ -f "${ZPRO_DIR}/lists/exclude-default.txt" ]; then
         while IFS= read -r dom || [ -n "$dom" ]; do
