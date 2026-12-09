@@ -117,7 +117,9 @@ EOF
 
     add_list)
         _type="$(get_param type)"
-        _item="$(get_param item | tr -cd 'a-zA-Z0-9.:/-' | tr 'A-Z' 'a-z')"
+        _raw_item="$(get_param item)"
+        # Tam URL yapıştırıldıysa (https://site.com/yol?x=1) yalnızca domain/IP al
+        _item="$(printf '%s' "$_raw_item" | sed 's|^https\?://||I; s|/.*||; s|?.*||; s|:.*||' | tr -cd 'a-zA-Z0-9.-' | tr 'A-Z' 'a-z')"
         _file="$(get_list_file "$_type")"
         if [ -z "$_file" ] || [ -z "$_item" ]; then
             echo '{"ok":false,"error":"Geçersiz veri"}'

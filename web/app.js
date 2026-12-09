@@ -297,7 +297,7 @@ function renderList() {
     return;
   }
   container.innerHTML = filtered.map(item => `
-    <div class="domain-item">
+    <div class="domain-item" title="${item.replace(/"/g, '&quot;')}">
       <span>${item}</span>
       <button class="domain-del" onclick="deleteListItem('${item.replace(/'/g, "\\'")}')">&times;</button>
     </div>
@@ -308,7 +308,10 @@ document.getElementById('list-search').addEventListener('input', renderList);
 
 document.getElementById('btn-list-add').addEventListener('click', async () => {
   const inp = document.getElementById('list-add-input');
-  const item = inp.value.trim();
+  let item = inp.value.trim();
+  if (!item) return;
+  // Tam URL yapıştırılırsa sadece domain/IP kısmını temiz şekilde çıkar
+  item = item.replace(/^https?:\/\//i, '').split('/')[0].split('?')[0].split(':')[0].trim().toLowerCase();
   if (!item) return;
   const target = currentListType === 'auto' ? 'user' : currentListType;
   const res = await apiPost('add_list', { type: target, item });
