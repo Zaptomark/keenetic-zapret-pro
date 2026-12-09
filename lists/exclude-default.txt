@@ -1,6 +1,21 @@
-# DPI Bypass Harici (Yerel, Banka ve Devlet Siteleri)
-turkiye.gov.tr
-edevlet.gov.tr
+# DPI Bypass Harici (Devlet, Üniversite, Belediye, İSS ve Bankalar)
+# Devlet & Kamu (Tüm .gov.tr, .edu.tr, .bel.tr, .k12.tr, .pol.tr, .tsk.tr alan adları)
+gov.tr
+edu.tr
+bel.tr
+k12.tr
+pol.tr
+tsk.tr
+# İSS & Telekom Portalları
+turktelekom.com.tr
+ttnet.com.tr
+turkcell.com.tr
+superonline.net
+turk.net
+vodafone.com.tr
+turksatkablo.com.tr
+playstore.com
+# Bankalar & Ödeme Sistemleri
 ziraatbank.com.tr
 garantibbva.com.tr
 isbank.com.tr
@@ -10,10 +25,18 @@ qnbfinansbank.com
 halkbank.com.tr
 vakifbank.com.tr
 enpara.com
+denizbank.com
+teb.com.tr
+ing.com.tr
+papara.com
+bkm.com.tr
+# Yerli E-Ticaret & Servisler
 sahibinden.com
 hepsiburada.com
 trendyol.com
 n11.com
+amazon.com.tr
+migros.com.tr
+pttavm.com
 getir.com
 yemeksepeti.com
-playstore.com
