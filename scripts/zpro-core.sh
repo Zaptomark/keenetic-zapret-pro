@@ -140,9 +140,9 @@ build_nfqws_opt() {
             echo "${_http} --new ${_tls}${_quic_opt}"
             ;;
         tt_fiber_ttl3)
-            # TT Fiber Dengeli: AutoTTL Fake + Multisplit (yakın yerli sunuculara/mobil uygulamalara sahte paket gitmez)
-            _http="--filter-tcp=80 ${_hl} --filter-l7=http --payload=http_req --lua-desync=fake:blob=fake_default_http:ip_autottl=-2,1-20:ip6_autottl=-2,1-20:repeats=1"
-            _tls="--filter-tcp=443 ${_hl} --filter-l7=tls --payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:ip_autottl=-2,1-20:ip6_autottl=-2,1-20:repeats=1 --lua-desync=multisplit:pos=1,sniext+1"
+            # TT Fiber Dengeli: TTL3 Fake + Multisplit
+            _http="--filter-tcp=80 ${_hl} --filter-l7=http --payload=http_req --lua-desync=fake:blob=fake_default_http:ip_ttl=3:repeats=1"
+            _tls="--filter-tcp=443 ${_hl} --filter-l7=tls --payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:ip_ttl=3:repeats=1 --lua-desync=multisplit:pos=1,sniext+1"
             echo "${_http} --new ${_tls}${_quic_opt}"
             ;;
         tt_fiber_ttl2)
@@ -280,12 +280,12 @@ apply_firewall() {
     _src_match=""
     [ "$SCOPE_MODE" = "smart" ] && _src_match="-m set --match-set zpro_clients src"
 
-    # TCP 80, 443 (sadece ilk 6 paket nfqws2'ye gider, kalan 1000Mbps akış çekirdekten geçer!)
-    iptables -t mangle -A ZPRO_OUT -o "$_wan" $_src_match -p tcp -m multiport --dports 80,443 -m connbytes --connbytes 1:6 --connbytes-dir original --connbytes-mode packets -j NFQUEUE --queue-num "$NFQ_NUM" --queue-bypass 2>/dev/null || \
+    # TCP 80, 443 (sadece ilk 8 paket nfqws2'ye gider: autohostlist retransmission tespiti + 1000Mbps akış çekirdekten geçer!)
+    iptables -t mangle -A ZPRO_OUT -o "$_wan" $_src_match -p tcp -m multiport --dports 80,443 -m connbytes --connbytes 1:8 --connbytes-dir original --connbytes-mode packets -j NFQUEUE --queue-num "$NFQ_NUM" --queue-bypass 2>/dev/null || \
     iptables -t mangle -A ZPRO_OUT -o "$_wan" $_src_match -p tcp -m multiport --dports 80,443 -j NFQUEUE --queue-num "$NFQ_NUM" --queue-bypass
 
-    # Gelen SYN-ACK / RST paketleri (sadece ilk 2 paket — minimum CPU yükü)
-    iptables -t mangle -A ZPRO_IN -i "$_wan" -p tcp -m multiport --sports 80,443 -m connbytes --connbytes 1:2 --connbytes-dir reply --connbytes-mode packets -j NFQUEUE --queue-num "$NFQ_NUM" --queue-bypass 2>/dev/null || true
+    # Gelen SYN-ACK / RST / Redirect paketleri (ilk 3 paket — hızlı autohostlist tespiti, minimum CPU yükü)
+    iptables -t mangle -A ZPRO_IN -i "$_wan" -p tcp -m multiport --sports 80,443 -m connbytes --connbytes 1:3 --connbytes-dir reply --connbytes-mode packets -j NFQUEUE --queue-num "$NFQ_NUM" --queue-bypass 2>/dev/null || true
 
     # Eğer QUIC bypass seçiliyse UDP 443'ü de NFQUEUE'ya yönlendir
     if [ "$QUIC_MODE" = "bypass" ]; then
@@ -319,7 +319,7 @@ start_nfqws() {
             _hl_args="--hostlist=${USER_LIST} --hostlist-exclude=${EXCLUDE_LIST}"
             ;;
         autohostlist)
-            _hl_args="--hostlist=${USER_LIST} --hostlist-auto=${AUTO_LIST} --hostlist-auto-fail-threshold=3 --hostlist-auto-fail-time=60 --hostlist-exclude=${EXCLUDE_LIST}"
+            _hl_args="--hostlist=${USER_LIST} --hostlist-auto=${AUTO_LIST} --hostlist-auto-fail-threshold=2 --hostlist-auto-fail-time=60 --hostlist-auto-retrans-threshold=2 --hostlist-exclude=${EXCLUDE_LIST}"
             ;;
         none)
             _hl_args="--hostlist-exclude=${EXCLUDE_LIST}"
@@ -546,7 +546,7 @@ auto_blockcheck() {
     [ "$_fmt" = "cli" ] && echo "[INFO] '${_target}' için en hızlı DPI parametresi aranıyor..."
 
     _try_strat "Multisplit (Minimum Yük)" "--filter-tcp=80 --filter-l7=http --payload=http_req --lua-desync=http_hostcase:spell=hoSt --new --filter-tcp=443 --filter-l7=tls --payload=tls_client_hello --lua-desync=multisplit:pos=1,sniext+1:seqovl=1"
-    _try_strat "AutoTTL Fake + Multisplit" "--filter-tcp=80 --filter-l7=http --payload=http_req --lua-desync=fake:blob=fake_default_http:ip_autottl=-2,1-20:ip6_autottl=-2,1-20:repeats=1 --new --filter-tcp=443 --filter-l7=tls --payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:ip_autottl=-2,1-20:ip6_autottl=-2,1-20:repeats=1 --lua-desync=multisplit:pos=1,sniext+1"
+    _try_strat "TTL3 Fake + Multisplit" "--filter-tcp=80 --filter-l7=http --payload=http_req --lua-desync=fake:blob=fake_default_http:ip_ttl=3:repeats=1 --new --filter-tcp=443 --filter-l7=tls --payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:ip_ttl=3:repeats=1 --lua-desync=multisplit:pos=1,sniext+1"
     _try_strat "TTL2 Fake (Klasik)" "--filter-tcp=80 --filter-l7=http --payload=http_req --lua-desync=fake:blob=fake_default_http:ip_ttl=2:repeats=1 --new --filter-tcp=443 --filter-l7=tls --payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:ip_ttl=2:repeats=1"
     _try_strat "TTL6 Fake + Multisplit" "--filter-tcp=80 --filter-l7=http --payload=http_req --lua-desync=http_hostcase:spell=hoSt --new --filter-tcp=443 --filter-l7=tls --payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:ip_ttl=6:repeats=1 --lua-desync=multisplit:pos=1,sniext+1"
     _try_strat "Multidisorder + Seqovl" "--filter-tcp=80 --filter-l7=http --payload=http_req --lua-desync=http_unixeol --new --filter-tcp=443 --filter-l7=tls --payload=tls_client_hello --lua-desync=multidisorder:pos=2,sniext+1:seqovl=1"
@@ -641,7 +641,7 @@ auto_isp_optimize() {
     [ "$_fmt" = "cli" ] && echo "[INFO] İnternet hattınız için çoklu platform testi yapılıyor (discord, kick, twitch, roblox)..."
 
     _try_isp "Multisplit (Minimum Yük)" "--filter-tcp=80 --filter-l7=http --payload=http_req --lua-desync=http_hostcase:spell=hoSt --new --filter-tcp=443 --filter-l7=tls --payload=tls_client_hello --lua-desync=multisplit:pos=1,sniext+1:seqovl=1"
-    _try_isp "AutoTTL Fake + Multisplit" "--filter-tcp=80 --filter-l7=http --payload=http_req --lua-desync=fake:blob=fake_default_http:ip_autottl=-2,1-20:ip6_autottl=-2,1-20:repeats=1 --new --filter-tcp=443 --filter-l7=tls --payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:ip_autottl=-2,1-20:ip6_autottl=-2,1-20:repeats=1 --lua-desync=multisplit:pos=1,sniext+1"
+    _try_isp "TTL3 Fake + Multisplit" "--filter-tcp=80 --filter-l7=http --payload=http_req --lua-desync=fake:blob=fake_default_http:ip_ttl=3:repeats=1 --new --filter-tcp=443 --filter-l7=tls --payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:ip_ttl=3:repeats=1 --lua-desync=multisplit:pos=1,sniext+1"
     _try_isp "TTL2 Fake (Klasik)" "--filter-tcp=80 --filter-l7=http --payload=http_req --lua-desync=fake:blob=fake_default_http:ip_ttl=2:repeats=1 --new --filter-tcp=443 --filter-l7=tls --payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:ip_ttl=2:repeats=1"
     _try_isp "TTL6 Fake + Multisplit" "--filter-tcp=80 --filter-l7=http --payload=http_req --lua-desync=http_hostcase:spell=hoSt --new --filter-tcp=443 --filter-l7=tls --payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:ip_ttl=6:repeats=1 --lua-desync=multisplit:pos=1,sniext+1"
     _try_isp "Multidisorder + Seqovl" "--filter-tcp=80 --filter-l7=http --payload=http_req --lua-desync=http_unixeol --new --filter-tcp=443 --filter-l7=tls --payload=tls_client_hello --lua-desync=multidisorder:pos=2,sniext+1:seqovl=1"

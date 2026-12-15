@@ -54,7 +54,7 @@ set_conf_val() {
 
 pretty_profile() {
     case "${1:-}" in
-        tt_fiber_ttl3)     echo "Türk Telekom (Dengeli AutoTTL + Multisplit)" ;;
+        tt_fiber_ttl3)     echo "Türk Telekom (Dengeli TTL3 + Multisplit)" ;;
         tt_stream_opt)     echo "Türk Telekom (Fiber Akıllı Multisplit)" ;;
         tt_fiber_ttl2)     echo "Klasik TTL2 Fake" ;;
         superonline_fiber) echo "Turkcell Superonline (Hostcase + TTL6)" ;;
@@ -89,7 +89,7 @@ pretty_quic() {
 menu_isp() {
     clear 2>/dev/null || true
     printf "${CYAN}${BOLD}--- İSS & DPI Profili Seçimi ---${NC}\n\n"
-    echo " [1] Türk Telekom — Dengeli (AutoTTL + Multisplit)"
+    echo " [1] Türk Telekom — Dengeli (TTL3 Fake + Multisplit)"
     echo " [2] Türk Telekom — Fiber Akıllı (Multisplit)"
     echo " [3] Turkcell Superonline — Fiber (Hostcase + TTL6)"
     echo " [4] TurkNet — GigaFiber / VDSL (Multisplit)"
@@ -143,8 +143,8 @@ menu_isp() {
 menu_filter() {
     clear 2>/dev/null || true
     printf "${CYAN}${BOLD}--- Filtreleme, Kapsam & Protokol ---${NC}\n\n"
-    echo " [1] Filtre: Tüm Siteler (Global - Önerilen)"
-    echo " [2] Filtre: Akıllı Liste (Autohostlist)"
+    echo " [1] Filtre: Tüm Siteler (Global)"
+    echo " [2] Filtre: Akıllı Liste (Autohostlist - Önerilen)"
     echo " [3] Filtre: Sadece Kullanıcı Listesi (Hostlist)"
     echo " [4] Ağ Kapsamı: Tüm Ev Ağı / Sadece Seçili Cihazlar"
     echo " [5] QUIC Modu: TCP Öncelikli / Akıllı Bypass / Passthrough"

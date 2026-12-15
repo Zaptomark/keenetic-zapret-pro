@@ -9,10 +9,14 @@ jtvnw.net
 discord.com
 discord.gg
 discordapp.com
+discordapp.net
+discordcdn.com
 discord.media
 roblox.com
 rbxcdn.com
+rbx.com
 # Genel Medya
 imgur.com
+pastebin.com
 pastelink.net
 wattpad.com
