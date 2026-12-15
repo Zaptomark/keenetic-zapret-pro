@@ -6,17 +6,43 @@ bel.tr
 k12.tr
 pol.tr
 tsk.tr
-# İSS & Telekom Portalları
+# İSS & Telekom Portalları / Mobil Uygulamalar
 turktelekom.com.tr
+ttmobil.com.tr
+avea.com.tr
 ttnet.com.tr
 turkcell.com.tr
+paycell.com.tr
 superonline.net
 turk.net
 vodafone.com.tr
 turksatkablo.com.tr
+millenicom.com.tr
+netspeed.com.tr
 playstore.com
-# Bankalar & Ödeme Sistemleri
+# Elektrik, Doğalgaz, Su & Fatura Ödeme Sistemleri
+enerjisa.com.tr
+ckbogazici.com.tr
+ckakdeniz.com.tr
+ckcamlibel.com.tr
+gdzelektrik.com.tr
+aydemperakende.com.tr
+sepaselektrik.com.tr
+igdas.istanbul
+igdas.com.tr
+iski.istanbul
+baskentdogalgaz.com.tr
+izmirgaz.com.tr
+bursagaz.com
+enerya.com.tr
+aksa.com.tr
+istanbulkart.istanbul
+otoyolas.com.tr
+nkolay.com.tr
+faturamatik.com.tr
+# Bankalar & Dijital Ödeme Uygulamaları
 ziraatbank.com.tr
+ziraatkatilim.com.tr
 garantibbva.com.tr
 isbank.com.tr
 yapikredi.com.tr
@@ -24,12 +50,25 @@ akbank.com
 qnbfinansbank.com
 halkbank.com.tr
 vakifbank.com.tr
+vakifkatilim.com.tr
 enpara.com
 denizbank.com
 teb.com.tr
 ing.com.tr
+kuveytturk.com.tr
+albaraka.com.tr
+turkiyefinans.com.tr
+fibabanka.com.tr
+aktifbank.com.tr
+sekerbank.com.tr
+odeabank.com.tr
+emlakkatilim.com.tr
 papara.com
 bkm.com.tr
+iyzico.com
+param.com.tr
+tosla.com
+ininal.com
 # Yerli E-Ticaret & Servisler
 sahibinden.com
 hepsiburada.com
