@@ -6,7 +6,7 @@ let privacyHidden = true;
 
 const PROFILE_NAMES = {
   tt_stream_opt: 'TT Fiber Akıllı Mod',
-  tt_fiber_ttl3: 'TT Fiber Dengeli (TTL3)',
+  tt_fiber_ttl3: 'TT Fiber Dengeli (AutoTTL)',
   tt_fiber_ttl2: 'Klasik TTL2 Fake',
   tt_aggressive: 'Agresif Mod (Disorder)',
   superonline_fiber: 'Superonline Fiber (TTL6)',

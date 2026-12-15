@@ -140,9 +140,9 @@ build_nfqws_opt() {
             echo "${_http} --new ${_tls}${_quic_opt}"
             ;;
         tt_fiber_ttl3)
-            # TT Fiber Dengeli: TTL3 Fake + Multisplit
-            _http="--filter-tcp=80 ${_hl} --filter-l7=http --payload=http_req --lua-desync=fake:blob=fake_default_http:ip_ttl=3:repeats=1"
-            _tls="--filter-tcp=443 ${_hl} --filter-l7=tls --payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:ip_ttl=3:repeats=1 --lua-desync=multisplit:pos=1,sniext+1"
+            # TT Fiber Dengeli: AutoTTL Fake + Multisplit (yakın yerli sunuculara/mobil uygulamalara sahte paket gitmez)
+            _http="--filter-tcp=80 ${_hl} --filter-l7=http --payload=http_req --lua-desync=fake:blob=fake_default_http:ip_autottl=-2,1-20:ip6_autottl=-2,1-20:repeats=1"
+            _tls="--filter-tcp=443 ${_hl} --filter-l7=tls --payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:ip_autottl=-2,1-20:ip6_autottl=-2,1-20:repeats=1 --lua-desync=multisplit:pos=1,sniext+1"
             echo "${_http} --new ${_tls}${_quic_opt}"
             ;;
         tt_fiber_ttl2)
@@ -510,7 +510,7 @@ auto_blockcheck() {
         _sopt="$2"
         killall nfqws2 2>/dev/null || true
         "$NFQWS_BIN" --daemon --qnum="$NFQ_NUM" --dpi-desync-fwmark="$ZPRO_MARK" $_lua_args $_sopt >/dev/null 2>&1 || \
-        "$NFQWS_BIN" --daemon --qnum="$NFQNUM" $_lua_args $_sopt >/dev/null 2>&1 || true
+        "$NFQWS_BIN" --daemon --qnum="$NFQ_NUM" $_lua_args $_sopt >/dev/null 2>&1 || true
 
         _r="$(curl -sI -m 3 -w '%{http_code}|%{time_total}' -o /dev/null "https://${_target}/" 2>/dev/null || echo "000|9")"
         _c="${_r%%|*}"
@@ -546,14 +546,14 @@ auto_blockcheck() {
     [ "$_fmt" = "cli" ] && echo "[INFO] '${_target}' için en hızlı DPI parametresi aranıyor..."
 
     _try_strat "Multisplit (Minimum Yük)" "--filter-tcp=80 --filter-l7=http --payload=http_req --lua-desync=http_hostcase:spell=hoSt --new --filter-tcp=443 --filter-l7=tls --payload=tls_client_hello --lua-desync=multisplit:pos=1,sniext+1:seqovl=1"
-    _try_strat "TTL3 Fake + Multisplit" "--filter-tcp=80 --filter-l7=http --payload=http_req --lua-desync=fake:blob=fake_default_http:ip_ttl=3:repeats=1 --new --filter-tcp=443 --filter-l7=tls --payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:ip_ttl=3:repeats=1 --lua-desync=multisplit:pos=1,sniext+1"
+    _try_strat "AutoTTL Fake + Multisplit" "--filter-tcp=80 --filter-l7=http --payload=http_req --lua-desync=fake:blob=fake_default_http:ip_autottl=-2,1-20:ip6_autottl=-2,1-20:repeats=1 --new --filter-tcp=443 --filter-l7=tls --payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:ip_autottl=-2,1-20:ip6_autottl=-2,1-20:repeats=1 --lua-desync=multisplit:pos=1,sniext+1"
     _try_strat "TTL2 Fake (Klasik)" "--filter-tcp=80 --filter-l7=http --payload=http_req --lua-desync=fake:blob=fake_default_http:ip_ttl=2:repeats=1 --new --filter-tcp=443 --filter-l7=tls --payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:ip_ttl=2:repeats=1"
     _try_strat "TTL6 Fake + Multisplit" "--filter-tcp=80 --filter-l7=http --payload=http_req --lua-desync=http_hostcase:spell=hoSt --new --filter-tcp=443 --filter-l7=tls --payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:ip_ttl=6:repeats=1 --lua-desync=multisplit:pos=1,sniext+1"
     _try_strat "Multidisorder + Seqovl" "--filter-tcp=80 --filter-l7=http --payload=http_req --lua-desync=http_unixeol --new --filter-tcp=443 --filter-l7=tls --payload=tls_client_hello --lua-desync=multidisorder:pos=2,sniext+1:seqovl=1"
 
     if [ -n "$_best_opt" ]; then
         DPI_PROFILE="custom"
-        CUSTOM_OPT="$_best_opt"
+        CUSTOM_OPT="$(printf '%s' "$_best_opt" | sed 's|--filter-tcp=80 |--filter-tcp=80 <HOSTLIST> |g; s|--filter-tcp=443 |--filter-tcp=443 <HOSTLIST> |g')"
         save_conf
         stop_nfqws
         start_nfqws
@@ -641,14 +641,14 @@ auto_isp_optimize() {
     [ "$_fmt" = "cli" ] && echo "[INFO] İnternet hattınız için çoklu platform testi yapılıyor (discord, kick, twitch, roblox)..."
 
     _try_isp "Multisplit (Minimum Yük)" "--filter-tcp=80 --filter-l7=http --payload=http_req --lua-desync=http_hostcase:spell=hoSt --new --filter-tcp=443 --filter-l7=tls --payload=tls_client_hello --lua-desync=multisplit:pos=1,sniext+1:seqovl=1"
-    _try_isp "TTL3 Fake + Multisplit" "--filter-tcp=80 --filter-l7=http --payload=http_req --lua-desync=fake:blob=fake_default_http:ip_ttl=3:repeats=1 --new --filter-tcp=443 --filter-l7=tls --payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:ip_ttl=3:repeats=1 --lua-desync=multisplit:pos=1,sniext+1"
+    _try_isp "AutoTTL Fake + Multisplit" "--filter-tcp=80 --filter-l7=http --payload=http_req --lua-desync=fake:blob=fake_default_http:ip_autottl=-2,1-20:ip6_autottl=-2,1-20:repeats=1 --new --filter-tcp=443 --filter-l7=tls --payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:ip_autottl=-2,1-20:ip6_autottl=-2,1-20:repeats=1 --lua-desync=multisplit:pos=1,sniext+1"
     _try_isp "TTL2 Fake (Klasik)" "--filter-tcp=80 --filter-l7=http --payload=http_req --lua-desync=fake:blob=fake_default_http:ip_ttl=2:repeats=1 --new --filter-tcp=443 --filter-l7=tls --payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:ip_ttl=2:repeats=1"
     _try_isp "TTL6 Fake + Multisplit" "--filter-tcp=80 --filter-l7=http --payload=http_req --lua-desync=http_hostcase:spell=hoSt --new --filter-tcp=443 --filter-l7=tls --payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:ip_ttl=6:repeats=1 --lua-desync=multisplit:pos=1,sniext+1"
     _try_isp "Multidisorder + Seqovl" "--filter-tcp=80 --filter-l7=http --payload=http_req --lua-desync=http_unixeol --new --filter-tcp=443 --filter-l7=tls --payload=tls_client_hello --lua-desync=multidisorder:pos=2,sniext+1:seqovl=1"
 
     if [ -n "$_best_opt" ]; then
         DPI_PROFILE="custom"
-        CUSTOM_OPT="$_best_opt"
+        CUSTOM_OPT="$(printf '%s' "$_best_opt" | sed 's|--filter-tcp=80 |--filter-tcp=80 <HOSTLIST> |g; s|--filter-tcp=443 |--filter-tcp=443 <HOSTLIST> |g')"
         save_conf
         stop_nfqws
         start_nfqws
