@@ -1,5 +1,7 @@
 # Keenetic Modemde OPKG (Entware) Kurulum Rehberi
 
+**Türkçe** · [English](opkg_setup.en.md) · [ZPro kurulumuna dön](../README.md#kurulum)
+
 Keenetic Zapret Pro (ZPro) ve diğer Entware paketlerinin çalışabilmesi için modeminizde `/opt` (OPKG) ortamının aktif olması gerekir.
 
 ## 1. Depolama Seçimi (Dahili Bellek vs USB)
