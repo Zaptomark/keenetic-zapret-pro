@@ -23,51 +23,89 @@ CYAN='\033[0;36m'
 BOLD='\033[1m'
 NC='\033[0m'
 
-log_info()  { printf "${CYAN}[INFO]${NC} %s\n" "$1"; }
-log_ok()    { printf "${GREEN}[OK]${NC}   %s\n" "$1"; }
-log_warn()  { printf "${YELLOW}[UYARI]${NC} %s\n" "$1"; }
-log_err()   { printf "${RED}[HATA]${NC} %s\n" "$1"; }
+# Only select presentation strings. Never source the language preference.
+ui_text() {
+    if [ "$ui_lang" = en ]; then printf '%s' "$2"; else printf '%s' "$1"; fi
+}
+
+ui_line() {
+    if [ "$ui_lang" = en ]; then printf '%s\n' "$2"; else printf '%s\n' "$1"; fi
+}
+
+ui_printf() {
+    if [ "$ui_lang" = en ]; then ui_fmt=$2; else ui_fmt=$1; fi
+    shift 2
+    printf "$ui_fmt" "$@"
+}
+
+ui_lang=tr
+choose_language() {
+    case "${ZPRO_LANG:-}" in
+        tr|en) ui_lang=$ZPRO_LANG; return ;;
+    esac
+    if [ -r "$INSTALL_DIR/config/language" ]; then
+        read -r saved_lang < "$INSTALL_DIR/config/language" || saved_lang=tr
+        [ "$saved_lang" = en ] && ui_lang=en
+    fi
+    ( : </dev/tty ) 2>/dev/null || return 0
+    while :; do
+        printf '\n  Dil / Language\n  [1] Türkçe    [2] English\n'
+        ui_printf '  Seçiminiz / Your choice [1-2] (Enter=1): ' '  Your choice / Seçiminiz [1-2] (Enter=2): '
+        read -r language_answer </dev/tty || return 0
+        case "$language_answer" in
+            1|tr|TR) ui_lang=tr; break ;;
+            2|en|EN) ui_lang=en; break ;;
+            '') break ;;
+            *) printf '  1 veya 2 / Enter 1 or 2\n' ;;
+        esac
+    done
+}
+
+log_info()  { printf "${CYAN}[INFO]${NC} %s\n" "$(ui_text "$1" "$2")"; }
+log_ok()    { printf "${GREEN}[OK]${NC}   %s\n" "$(ui_text "$1" "$2")"; }
+log_warn()  { printf "${YELLOW}[$(ui_text UYARI WARN)]${NC} %s\n" "$(ui_text "$1" "$2")"; }
+log_err()   { printf "${RED}[$(ui_text HATA ERROR)]${NC} %s\n" "$(ui_text "$1" "$2")"; }
 
 banner() {
     clear 2>/dev/null || true
     printf "${CYAN}${BOLD}"
     echo "============================================================"
-    echo "   KEENETIC ZAPRET PRO (ZPro) - KURULUM SIHIRBAZI"
-    echo "   Keenetic Router Akıllı DPI Yönetim Sistemi"
+    ui_line "   KEENETIC ZAPRET PRO (ZPro) - KURULUM SIHIRBAZI" "   KEENETIC ZAPRET PRO (ZPro) - SETUP WIZARD"
+    ui_line "   Keenetic Router Akıllı DPI Yönetim Sistemi" "   DPI management for Keenetic routers"
     echo "============================================================"
     printf "${NC}\n"
 }
 
 check_entware() {
     if [ ! -d "/opt" ] || ! command -v opkg >/dev/null 2>&1; then
-        log_err "Entware / OPKG bulunamadı! Lütfen önce Keenetic arayüzünden OPKG/Entware kurun."
+        log_err "Entware / OPKG bulunamadı! Lütfen önce Keenetic arayüzünden OPKG/Entware kurun." "Entware / OPKG not found. Install Entware in the Keenetic settings first."
         exit 1
     fi
-    log_ok "Entware/OPKG doğrulandı."
+    log_ok "Entware/OPKG doğrulandı." "Entware/OPKG detected."
 }
 
 install_packages() {
-    log_info "OPKG paket listesi güncelleniyor ve gerekli paketler kuruluyor..."
-    opkg update >/dev/null 2>&1 || log_warn "opkg update uyarı verdi, devam ediliyor..."
+    log_info "OPKG paket listesi güncelleniyor ve gerekli paketler kuruluyor..." "Updating the OPKG package list and installing dependencies..."
+    opkg update >/dev/null 2>&1 || log_warn "opkg update uyarı verdi, devam ediliyor..." "opkg update returned a warning. Continuing..."
     
     PKGS="curl wget-ssl ipset iptables kmod_ndms xtables-addons_legacy lighttpd lighttpd-mod-cgi ca-bundle grep gzip coreutils-sort"
     for pkg in $PKGS; do
         if ! opkg list-installed | grep -q "^${pkg} "; then
-            log_info "Kuruluyor: $pkg"
-            opkg install "$pkg" >/dev/null 2>&1 || log_warn "$pkg kurulamadı (zaten yerleşik olabilir)."
+            log_info "Kuruluyor: $pkg" "Installing: $pkg"
+            opkg install "$pkg" >/dev/null 2>&1 || log_warn "$pkg kurulamadı (zaten yerleşik olabilir)." "$pkg could not be installed (it may already be built in)."
         fi
     done
-    log_ok "Gerekli sistem paketleri hazır."
+    log_ok "Gerekli sistem paketleri hazır." "Required packages are ready."
 }
 
 cleanup_old_kzm() {
     # Eski KZM2 servisleri veya lighttpd çakışmalarını temizle
     if pgrep lighttpd >/dev/null 2>&1; then
-        log_info "Mevcut lighttpd durduruluyor..."
+        log_info "Mevcut lighttpd durduruluyor..." "Stopping the running lighttpd service..."
         /opt/etc/init.d/S80lighttpd stop >/dev/null 2>&1 || killall lighttpd 2>/dev/null || true
     fi
     if [ -f /opt/etc/init.d/S90-zapret2 ] || [ -f /opt/etc/init.d/S90zapret2 ]; then
-        log_info "Eski zapret2 servisi durduruluyor..."
+        log_info "Eski zapret2 servisi durduruluyor..." "Stopping the previous zapret2 service..."
         /opt/etc/init.d/S90-zapret2 stop >/dev/null 2>&1 || true
         /opt/etc/init.d/S90zapret2 stop >/dev/null 2>&1 || true
     fi
@@ -75,11 +113,11 @@ cleanup_old_kzm() {
 
 install_zapret2_core() {
     if [ -x "${ZAPRET_DIR}/nfq2/nfqws2" ]; then
-        log_ok "Zapret2 çekirdeği zaten kurulu (${ZAPRET_DIR})."
+        log_ok "Zapret2 çekirdeği zaten kurulu (${ZAPRET_DIR})." "Zapret2 is already installed (${ZAPRET_DIR})."
         return 0
     fi
 
-    log_info "GitHub'dan en güncel bol-van/zapret2 sürümü alınıyor..."
+    log_info "GitHub'dan en güncel bol-van/zapret2 sürümü alınıyor..." "Fetching the latest bol-van/zapret2 release from GitHub..."
     mkdir -p /opt/tmp
     ZAP_JSON="$(curl -sL "https://api.github.com/repos/bol-van/zapret2/releases/latest")"
     ZAP_URL="$(printf '%s\n' "$ZAP_JSON" | grep '"browser_download_url".*tar\.gz"' | grep -v 'openwrt-embedded\|mipsel\|mips\|aarch64\|armv7\|x86_64\|lexra\|openwrt' | head -n1 | sed 's/.*"browser_download_url": *"\([^"]*\)".*/\1/')"
@@ -87,21 +125,21 @@ install_zapret2_core() {
     ZAP_VER="$(printf '%s\n' "$ZAP_JSON" | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n1)"
 
     if [ -z "$ZAP_URL" ]; then
-        log_err "Zapret2 indirme bağlantısı alınamadı. İnternet/GitHub erişiminizi kontrol edin."
+        log_err "Zapret2 indirme bağlantısı alınamadı. İnternet/GitHub erişiminizi kontrol edin." "Cannot get the Zapret2 download URL. Check your internet connection and GitHub access."
         exit 1
     fi
 
-    log_info "İndiriliyor: zapret2 (${ZAP_VER})..."
-    curl -sL -o /opt/tmp/zapret2.tar.gz "$ZAP_URL" || { log_err "Zapret2 indirilemedi!"; exit 1; }
+    log_info "İndiriliyor: zapret2 (${ZAP_VER})..." "Downloading: zapret2 (${ZAP_VER})..."
+    curl -sL -o /opt/tmp/zapret2.tar.gz "$ZAP_URL" || { log_err "Zapret2 indirilemedi!" "Could not download Zapret2."; exit 1; }
     
     rm -rf "$ZAPRET_DIR"
-    tar -xzf /opt/tmp/zapret2.tar.gz -C /opt/tmp || { log_err "Arşiv açılamadı!"; exit 1; }
+    tar -xzf /opt/tmp/zapret2.tar.gz -C /opt/tmp || { log_err "Arşiv açılamadı!" "Could not extract the archive."; exit 1; }
     EXT_DIR="$(tar -tzf /opt/tmp/zapret2.tar.gz | head -1 | cut -f1 -d"/")"
-    mv "/opt/tmp/${EXT_DIR}" "$ZAPRET_DIR" || { log_err "Dizin taşınamadı!"; exit 1; }
+    mv "/opt/tmp/${EXT_DIR}" "$ZAPRET_DIR" || { log_err "Dizin taşınamadı!" "Could not move the directory."; exit 1; }
     echo "${ZAP_VER:-unknown}" > "${ZAPRET_DIR}/version"
     rm -f /opt/tmp/zapret2.tar.gz
 
-    log_info "Zapret2 ikili dosyası ve temel yapılandırma hazırlanıyor..."
+    log_info "Zapret2 ikili dosyası ve temel yapılandırma hazırlanıyor..." "Preparing the Zapret2 binary and base configuration..."
     (
         cd "$ZAPRET_DIR" || exit 1
         chmod +x ./install_bin.sh ./install_easy.sh 2>/dev/null || true
@@ -112,11 +150,11 @@ install_zapret2_core() {
     )
 
     if [ ! -x "${ZAPRET_DIR}/nfq2/nfqws2" ]; then
-        log_err "nfqws2 ikili dosyası oluşturulamadı! Log:"
+        log_err "nfqws2 ikili dosyası oluşturulamadı! Log:" "Could not build the nfqws2 binary. Log:"
         tail -n 20 /tmp/zpro_install_easy.log 2>/dev/null || true
         exit 1
     fi
-    log_ok "Zapret2 çekirdeği başarıyla kuruldu."
+    log_ok "Zapret2 çekirdeği başarıyla kuruldu." "Zapret2 installed."
 }
 
 download_file() {
@@ -127,13 +165,13 @@ download_file() {
         chmod +x "$_dest" 2>/dev/null || true
         return 0
     else
-        log_err "İndirilemedi: ${RAW_BASE}/${_rel}"
+        log_err "İndirilemedi: ${RAW_BASE}/${_rel}" "Download failed: ${RAW_BASE}/${_rel}"
         return 1
     fi
 }
 
 install_zpro_files() {
-    log_info "Keenetic Zapret Pro dosyaları indiriliyor (${ZPRO_REPO})..."
+    log_info "Keenetic Zapret Pro dosyaları indiriliyor (${ZPRO_REPO})..." "Downloading Keenetic Zapret Pro files (${ZPRO_REPO})..."
     mkdir -p "${INSTALL_DIR}/scripts" "${INSTALL_DIR}/lists" "${INSTALL_DIR}/web/cgi-bin" "${INSTALL_DIR}/config" "${INSTALL_DIR}/logs"
 
     # Eğer yerel bir dizinden kuruluyorsa (test/geliştirme için) veya GitHub'dan
@@ -167,11 +205,11 @@ ZPRO_BRANCH="${ZPRO_BRANCH}"
 WEB_PORT="${WEB_PORT}"
 EOF
 
-    log_ok "ZPro dosyaları ve 'zpro' CLI komutu kuruldu."
+    log_ok "ZPro dosyaları ve 'zpro' CLI komutu kuruldu." "ZPro files and the 'zpro' command are installed."
 }
 
 setup_lighttpd() {
-    log_info "Modern Web Arayüzü (lighttpd :${WEB_PORT}) yapılandırılıyor..."
+    log_info "Modern Web Arayüzü (lighttpd :${WEB_PORT}) yapılandırılıyor..." "Setting up the web panel (lighttpd :${WEB_PORT})..."
     mkdir -p /opt/etc/lighttpd /opt/var/log/lighttpd /opt/var/run
 
     cat > /opt/etc/lighttpd/lighttpd.conf <<EOF
@@ -232,11 +270,11 @@ esac
 EOF
     chmod +x /opt/etc/init.d/S80lighttpd
     /opt/etc/init.d/S80lighttpd restart >/dev/null 2>&1
-    log_ok "Web Arayüzü başlatıldı."
+    log_ok "Web Arayüzü başlatıldı." "Web panel started."
 }
 
 setup_hooks_and_start() {
-    log_info "Keenetic Netfilter kancası ve başlangıç servisi kuruluyor..."
+    log_info "Keenetic Netfilter kancası ve başlangıç servisi kuruluyor..." "Installing the Keenetic Netfilter hook and startup service..."
     mkdir -p /opt/etc/ndm/netfilter.d /opt/etc/init.d
     cp -f "${INSTALL_DIR}/scripts/000-zpro.sh" /opt/etc/ndm/netfilter.d/000-zpro.sh
     chmod +x /opt/etc/ndm/netfilter.d/000-zpro.sh
@@ -268,14 +306,14 @@ EOF
     # Kullanıcı İSS ve Filtreleme seçimi (PuTTY etkileşimli menü)
     SEL_PROFILE="tt_fiber_ttl3"
     SEL_FILTER="none"
-    if [ -r /dev/tty ]; then
-        printf "\n${CYAN}${BOLD}İnternet Servis Sağlayıcınızı Seçin:${NC}\n"
-        echo "  [1] Türk Telekom (Varsayılan - Dengeli TTL3 + Multisplit)"
+    if ( : </dev/tty ) 2>/dev/null; then
+        ui_printf "\n${CYAN}${BOLD}İnternet Servis Sağlayıcınızı Seçin:${NC}\n" "\n${CYAN}${BOLD}Select your internet provider:${NC}\n"
+        ui_line "  [1] Türk Telekom (Varsayılan - Dengeli TTL3 + Multisplit)" "  [1] Türk Telekom (Default - Balanced TTL3 + Multisplit)"
         echo "  [2] Turkcell Superonline Fiber (Hostcase + TTL6)"
         echo "  [3] TurkNet GigaFiber / VDSL (Multisplit)"
         echo "  [4] Kablonet / Türksat (Multidisorder)"
         echo "  [5] Vodafone Net (UnixEOL + TTL4)"
-        printf "Seçiminiz [1-5] (Enter=1): "
+        ui_printf "Seçiminiz [1-5] (Enter=1): " "Your choice [1-5] (Enter=1): "
         read -r isp_ans </dev/tty || isp_ans="1"
         case "$isp_ans" in
             2) SEL_PROFILE="superonline_fiber" ;;
@@ -285,19 +323,19 @@ EOF
             *) SEL_PROFILE="tt_fiber_ttl3" ;;
         esac
 
-        printf "\n${CYAN}${BOLD}Filtreleme Modu Seçin:${NC}\n"
-        echo "  [1] Global — Tüm sitelerde otomatik çalışır (Varsayılan)"
-        echo "  [2] Autohostlist — Engelli siteleri otomatik öğrenir"
-        echo "  [3] Hostlist — Sadece kullanıcı listesindeki siteler"
-        printf "Seçiminiz [1-3] (Enter=1): "
+        ui_printf "\n${CYAN}${BOLD}Filtreleme Modu Seçin:${NC}\n" "\n${CYAN}${BOLD}Select filtering mode:${NC}\n"
+        ui_line "  [1] Global — Tüm sitelerde otomatik çalışır (Varsayılan)" "  [1] Global — Apply to all sites (default)"
+        ui_line "  [2] Autohostlist — Engelli siteleri otomatik öğrenir" "  [2] Autohostlist — Automatically learn blocked sites"
+        ui_line "  [3] Hostlist — Sadece kullanıcı listesindeki siteler" "  [3] Hostlist — Only sites on the user list"
+        ui_printf "Seçiminiz [1-3] (Enter=1): " "Your choice [1-3] (Enter=1): "
         read -r flt_ans </dev/tty || flt_ans="1"
         case "$flt_ans" in
             2) SEL_FILTER="autohostlist" ;;
             3) SEL_FILTER="hostlist" ;;
             *) SEL_FILTER="none" ;;
         esac
-        printf "\n${CYAN}${BOLD}Modern Web Arayüzü (Port ${WEB_PORT}) kurulsun mu?${NC}\n"
-        printf "Seçiminiz [E/h] (Enter=Evet): "
+        ui_printf "\n${CYAN}${BOLD}Modern Web Arayüzü (Port ${WEB_PORT}) kurulsun mu?${NC}\n" "\n${CYAN}${BOLD}Install the web panel (port ${WEB_PORT})?${NC}\n"
+        ui_printf "Seçiminiz [E/h] (Enter=Evet): " "Your choice [Y/n] (Enter=Yes): "
         read -r web_ans </dev/tty || web_ans="e"
         case "$web_ans" in
             h|H|n|N) SEL_WEB="0" ;;
@@ -310,10 +348,13 @@ EOF
     if [ "$SEL_WEB" = "1" ]; then
         setup_lighttpd
     else
-        log_info "Web Arayüzü atlandı (yalnızca 'zpro' terminal menüsü aktif)."
+        log_info "Web Arayüzü atlandı (yalnızca 'zpro' terminal menüsü aktif)." "Skipped the web panel. Use the 'zpro' terminal menu."
     fi
 
     # Varsayılan ayarları yaz ve seçilen İSS profiliyle başlat
+    if ! printf '%s\n' "$ui_lang" > "$INSTALL_DIR/config/language"; then
+        log_warn "Dil tercihi kaydedilemedi." "Could not save the language preference."
+    fi
     sh "${INSTALL_DIR}/scripts/zpro-core.sh" init-defaults
     sed -i "s/^DPI_PROFILE=.*/DPI_PROFILE=\"${SEL_PROFILE}\"/" "${INSTALL_DIR}/config/zpro.conf" 2>/dev/null || true
     sed -i "s/^FILTER_MODE=.*/FILTER_MODE=\"${SEL_FILTER}\"/" "${INSTALL_DIR}/config/zpro.conf" 2>/dev/null || true
@@ -321,6 +362,7 @@ EOF
 }
 
 main() {
+    choose_language
     banner
     check_entware
     install_packages
@@ -333,16 +375,16 @@ main() {
     [ -z "$ROUTER_IP" ] && ROUTER_IP="192.168.1.1"
 
     printf "\n${GREEN}${BOLD}============================================================${NC}\n"
-    printf "${GREEN}${BOLD}  KURULUM TAMAMLANDI!${NC}\n"
+    ui_printf "${GREEN}${BOLD}  KURULUM TAMAMLANDI!${NC}\n" "${GREEN}${BOLD}  INSTALLATION COMPLETE!${NC}\n"
     if [ "${SEL_WEB:-1}" = "1" ]; then
-        printf "  Web Arayüzü : ${CYAN}http://${ROUTER_IP}:${WEB_PORT}${NC}\n"
+        ui_printf "  Web Arayüzü : ${CYAN}http://${ROUTER_IP}:${WEB_PORT}${NC}\n" "  Web panel   : ${CYAN}http://${ROUTER_IP}:${WEB_PORT}${NC}\n"
     else
-        printf "  Web Arayüzü : ${YELLOW}Devre dışı (zpro içinden açılabilir)${NC}\n"
+        ui_printf "  Web Arayüzü : ${YELLOW}Devre dışı (zpro içinden açılabilir)${NC}\n" "  Web panel   : ${YELLOW}Disabled (can be enabled from zpro)${NC}\n"
     fi
-    printf "  Terminal Menü: ${YELLOW}zpro${NC}\n"
-    printf "  Aktif Profil : ${GREEN}${SEL_PROFILE}${NC}\n"
-    printf "  Filtre Modu  : ${GREEN}${SEL_FILTER}${NC}\n"
-    printf "  Protokol     : ${GREEN}TCP Öncelikli (HTTP/2 Optimize)${NC}\n"
+    ui_printf "  Terminal Menü: ${YELLOW}zpro${NC}\n" "  Terminal menu: ${YELLOW}zpro${NC}\n"
+    ui_printf "  Aktif Profil : ${GREEN}${SEL_PROFILE}${NC}\n" "  Active profile : ${GREEN}${SEL_PROFILE}${NC}\n"
+    ui_printf "  Filtre Modu  : ${GREEN}${SEL_FILTER}${NC}\n" "  Filter mode  : ${GREEN}${SEL_FILTER}${NC}\n"
+    ui_printf "  Protokol     : ${GREEN}TCP Öncelikli (HTTP/2 Optimize)${NC}\n" "  Protocol     : ${GREEN}Prefer TCP (optimized for HTTP/2)${NC}\n"
     printf "${GREEN}${BOLD}============================================================${NC}\n\n"
 }
 

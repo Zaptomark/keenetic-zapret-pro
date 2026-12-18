@@ -1,3 +1,398 @@
+// Keep both languages in app.js so existing routers can update in one pass.
+// The static pass only collects our markup, never user input or server data.
+const ENGLISH = {
+  "Keenetic Zapret Pro // Kontrol Merkezi": "Keenetic Zapret Pro // Control Center",
+  "Keenetic Akıllı DPI & Ağ Kontrol Merkezi": "Keenetic DPI & Network Control Center",
+  "Koyu / Açık Tema": "Dark / light mode",
+  "☀️ Açık": "☀️ Light",
+  "Vurgu Rengi": "Accent color",
+  "Bağlanıyor...": "Connecting...",
+  "Yeniden Başlat": "Restart",
+  "Durdur": "Stop",
+  "Varsayılan Ayarlara Sıfırla": "Reset to defaults",
+  "Sıfırla": "Reset",
+  "GitHub'dan Güncelle": "Update from GitHub",
+  "Güncelle": "Update",
+  "DPI Motoru (nfqws2)": "DPI engine (nfqws2)",
+  "Sürüm: -": "Version: -",
+  "Protokol & QUIC Modu": "Protocol & QUIC mode",
+  "Profil: -": "Profile: -",
+  "Router RAM / Yük": "Router RAM / load",
+  "Ağ & Bağlantılar": "Network & connections",
+  "Paket Kaybı: -": "Packet loss: -",
+  "⚡ Optimizasyon & Filtreleme": "⚡ Optimization & filtering",
+  "🧩 Eklentiler & DNS": "🧩 Add-ons & DNS",
+  "📋 Cihazlar & Listeler": "📋 Devices & lists",
+  "🔍 Bağlantı & Sağlık Testi": "🔍 Connectivity & health",
+  "📜 Sistem Logları": "📜 System logs",
+  "Hızlı Filtreleme Modu": "Quick filter settings",
+  "Global Mod": "Global mode",
+  "Tüm Siteler (Global)": "All sites (Global)",
+  "Liste beklemeden Türkiye'deki tüm yasaklı sitelerde otomatik çalışır.": "Applies automatically to all blocked sites in Türkiye without waiting for a list.",
+  "Akıllı Liste (Autohostlist)": "Smart list (Autohostlist)",
+  "Önerilen": "Recommended",
+  "Yerli/mobil uygulamalara dokunmaz; sadece engelli siteleri anında öğrenip açar.": "Learns blocked sites automatically and leaves local and mobile apps alone.",
+  "Sadece Liste (Hostlist)": "List only (Hostlist)",
+  "Yalnızca kullanıcı listesindeki sitelere müdahale eder.": "Applies only to sites on your own list.",
+  "DPI Bypass Profili & İSS Seçimi": "DPI bypass profile & ISP",
+  "Tüm İSS'ler": "All ISPs",
+  "İnternet sağlayıcını seçerek en uyumlu profili tek tıkla işaretleyebilirsin:": "Select your internet provider to choose a matching profile.",
+  "Türk Telekom — Dengeli (TTL3 Fake + Multisplit)": "Türk Telekom — Balanced (TTL3 Fake + Multisplit)",
+  "Hem TTL=3 sahte paket hem de SNI bölme uygular.": "Sends a fake packet with TTL 3 and splits the SNI.",
+  "Türk Telekom — Fiber Akıllı (Multisplit)": "Türk Telekom — Smart Fiber (Multisplit)",
+  "Sahte TTL paketi atmaz, 1000 Mbps hızda minimum gecikme sağlar.": "Skips fake TTL packets to minimize latency on gigabit connections.",
+  "Superonline fiber altyapısı için TTL=6 ve HTTP hostcase stratejisi.": "Uses TTL 6 and HTTP hostcase for Superonline fiber.",
+  "TurkNet hatları için temiz SNI bölme stratejisi.": "Splits the SNI on TurkNet connections.",
+  "Türksat Kablonet altyapısı için paket sırası bozma.": "Reorders packets for Türksat Kablonet connections.",
+  "Vodafone sabit/fiber hatlar için uyumlu strateji.": "For Vodafone fixed-line and fiber connections.",
+  "Klasik TTL2 Fake": "Classic TTL2 Fake",
+  "Standart Zapret2 TTL=2 fake stratejisi.": "Uses the standard Zapret2 fake packet strategy with TTL 2.",
+  "Agresif Mod (Multidisorder + Seqovl)": "Aggressive mode (Multidisorder + Seqovl)",
+  "Sıkı DPI engelleri için evrensel agresif strateji.": "A more aggressive strategy for strict DPI filtering.",
+  "Geçiş Modu (Bypass Kapalı)": "Passthrough (bypass off)",
+  "DPI müdahalesini geçici olarak durdurur.": "Temporarily suspends DPI processing.",
+  "Özel NFQWS2_OPT": "Custom NFQWS2_OPT",
+  "Kendi nfqws2 parametrelerinizi girin.": "Enter your own nfqws2 parameters.",
+  "Özel NFQWS2 Parametreleri": "Custom NFQWS2 parameters",
+  "Otomatik Blockcheck & İSS Optimizasyonu": "Automatic Blockcheck & ISP optimization",
+  "İsterseniz belirli bir domain için, isterseniz internet hattınıza göre tüm platformları (Discord, Kick, Twitch, Roblox) test edip en iyi ayarı otomatik bulur.": "Test a single domain or compare settings across Discord, Kick, Twitch and Roblox to find the best fit for your connection.",
+  "Test domaini (örn: discord.com)": "Test domain (e.g. discord.com)",
+  "Domain'e Göre Bul": "Test a domain",
+  "İnternetime Göre Otomatik Bul": "Find settings for my connection",
+  "Akıllı Bağlantı & Kapsam": "Connection & scope",
+  "QUIC (UDP 443) Davranışı": "QUIC (UDP 443) behavior",
+  "TCP Öncelikli — HTTP/2 Optimize (Önerilen)": "Prefer TCP — optimized for HTTP/2 (recommended)",
+  "Akıllı QUIC Bypass (nfqws2 UDP fake)": "Smart QUIC bypass (nfqws2 UDP fake)",
+  "QUIC Dokunma (Passthrough)": "Leave QUIC unchanged (passthrough)",
+  "Bağlantı kararlılığı için tarayıcıları hızlı TCP HTTP/2 protokolüne yönlendirir.": "Encourages browsers to use HTTP/2 over TCP for a more stable connection.",
+  "Ağ Kapsamı (Cihaz Seçimi)": "Network scope (device selection)",
+  "Tüm Ağ (Evdeki Her Cihaz)": "Entire network (all devices)",
+  "Smart Mod (Sadece Seçili Cihaz IP'leri)": "Smart mode (selected device IPs only)",
+  "Yayın & Medya CDN Paketi": "Streaming & media CDN pack",
+  "Canlı yayın ve medya CDN alan adlarını otomatik hazır tutar.": "Keeps streaming and media CDN domains ready for use.",
+  "IPv6 Desteği": "IPv6 support",
+  "İSS bağlantınızda IPv6 aktifse açın.": "Enable if your ISP provides IPv6.",
+  "TCP Zorla": "Force TCP",
+  "Ayarları Kaydet ve Uygula": "Save and apply settings",
+  "Mevcut DNS & Eklenti Durumu": "DNS & add-on status",
+  "Kontrol ediliyor...": "Checking...",
+  "MODEM VARSAYILAN DNS": "ROUTER DEFAULT DNS",
+  "AKTİF GİZLİLİK DNS EKLENTİSİ": "ACTIVE ENCRYPTED DNS ADD-ON",
+  "Eklentiyi Devre Dışı Bırak (Varsayılana Dön)": "Disable add-on (restore defaults)",
+  "Paketi Tamamen Kaldır": "Remove package completely",
+  "Gizlilik Odaklı DNS Paketleri (Tek Tıkla Kurulum)": "Encrypted DNS providers",
+  "DoH Şifreli DNS": "DNS over HTTPS",
+  "Modem arayüzüne girmenize gerek kalmadan doğrudan buradan şifreli DNS paketlerini kurup yönetebilirsiniz.": "Install and manage encrypted DNS packages here without opening the router settings.",
+  "Aktif": "Active",
+  "Düşük gecikmeli, kayıt tutmayan şifreli DNS çözümleyici.": "A low-latency encrypted DNS resolver.",
+  "Kur & Aktif Et": "Install and activate",
+  "Filtreli": "Filtered",
+  "Reklam, izleyici ve zararlı alan adlarını ağ seviyesinde engeller.": "Blocks ads, trackers and malicious domains across the network.",
+  "Kimlik avı ve zararlı yazılım alan adlarına karşı güvenlik korumalı DoH.": "DoH with protection against phishing and malware domains.",
+  "Sıfır kayıt politikası ve bağımsız gizlilik altyapısı sunan DoH.": "A privacy-focused DoH service with a no-logging policy.",
+  "Cloudflare Aile": "Cloudflare Family",
+  "Zararlı yazılımları ve yetişkin içerikli siteleri otomatik filtreler.": "Automatically filters malware and adult content.",
+  "Özel DoH Sunucusu": "Custom DoH server",
+  "Kendi NextDNS veya ControlD DoH adresinizi girerek kurun.": "Enter your own NextDNS or Control D endpoint.",
+  "Özel URL ile Kur": "Install from custom URL",
+  "Evdeki Ağ Cihazları (İsteğe Bağlı Tarama)": "Devices on your home network (optional scan)",
+  "🔍 Cihazları Tara": "🔍 Scan devices",
+  "🙈 Gizle": "🙈 Hide",
+  "Smart Mod açıkken yalnızca seçtiğin cihazlara DPI bypass uygulanır. Gizlilik için cihazlar yalnızca sen \"Cihazları Tara\" dediğinde listelenir.": "Smart mode applies DPI bypass only to selected devices. Devices appear here only when you choose “Scan devices”.",
+  "Smart Cihazlar (": "Smart devices (",
+  "Hariç Tutulanlar (": "Exclusions (",
+  "Otomatik Öğrenilen (": "Automatically learned (",
+  "Kullanıcı Listesi (": "User list (",
+  "👁️ Domainleri Göster": "👁️ Show domains",
+  "Autohostlist Temizle": "Clear autohostlist",
+  "Yeni IP veya domain ekle (örn: 192.168.1.50 veya site.com)": "Add an IP or domain (e.g. 192.168.1.50 or example.com)",
+  "Ekle": "Add",
+  "Listede ara...": "Search list...",
+  "🔒 Gizlilik modu aktif: Yasaklı site isimleri gizlendi.": "🔒 Privacy mode is on. Blocked domain names are hidden.",
+  "Listeyi Göster": "Show list",
+  "Healthy — Modem Sağlık & İstatistik Modülü": "Healthy — Router health & statistics",
+  "İsteğe Bağlı": "Optional",
+  "Modeminizin işlemci yükünü, RAM/önbellek dağılımını,": "Monitor CPU load, RAM and cache usage,",
+  "disk kullanımını, WAN trafik istatistiklerini, bağlantı tablosunu ve otomatik servis korumasını (Watchdog) canlı olarak takip etmek için kurabilirsiniz.": "disk usage, WAN traffic, connection tracking and automatic service recovery (watchdog) in real time.",
+  "Healthy Modülünü Kur ve Aktif Et": "Install and enable Healthy",
+  "Canlı Modem Sağlığı & Donanım İstatistikleri": "Live router health & hardware statistics",
+  "Canlı (2sn)": "Live (2s)",
+  "⏸ Duraklat": "⏸ Pause",
+  "Yenile": "Refresh",
+  "Modülü Kaldır": "Remove module",
+  "Canlı WAN Hızı": "Live WAN speed",
+  "Canlı CPU Yükü & Oturumlar": "Live CPU load & sessions",
+  "0 / 0 Oturum": "0 / 0 sessions",
+  "Çalışma Süresi": "Uptime",
+  "Kesintisiz Açık Kalma": "Time since last restart",
+  "Anlık Gecikme (Ping)": "Current latency (ping)",
+  "Sistem & Çekirdek": "System & kernel",
+  "Servis & Watchdog Durumu": "Service & watchdog status",
+  "Otomatik Koruma Aktif": "Automatic recovery enabled",
+  "Web Panel (lighttpd :8088)": "Web panel (lighttpd :8088)",
+  "Gizlilik DNS (DoH)": "Encrypted DNS (DoH)",
+  "Tekli Bağlantı & DPI Testi": "Single-site connectivity & DPI test",
+  "Modemin kendisinden hedef siteye doğrudan TLS/HTTPS isteği atarak DNS ve erişim durumunu ölçün.": "Check DNS and reachability by sending a TLS/HTTPS request directly from the router to the site.",
+  "Test edilecek domain (örn: discord.com)": "Domain to test (e.g. discord.com)",
+  "Test Et": "Run test",
+  "Hızlı Test:": "Quick test:",
+  "Yukarıdan bir site seçip": "Choose a site above and click",
+  "butonuna bastığınızda DNS IP, HTTP durumu ve yanıt süresi burada gösterilir.": "to see the DNS IP address, HTTP status and response time here.",
+  "7'li Sistem Check-Up (DPI Sağlık Skoru)": "Seven system checks (DPI health score)",
+  "🚀 Testi Başlat": "🚀 Start test",
+  "Popüler platformları ve DNS tutarlılığını tek tıkla ölçüp bağlantı skorunu hesaplar.": "Check popular services and DNS consistency to calculate your connection score.",
+  "Sistem & nfqws2 Logları": "System & nfqws2 logs",
+  "Temizle": "Clear",
+  "Loglarda ara (ör: HATA, DNS, nfqws2)...": "Search logs (e.g. ERROR, DNS, nfqws2)...",
+  "Tümü": "All",
+  "Hatalar": "Errors",
+  "Loglar yükleniyor...": "Loading logs...",
+  "Terminal Erişimi:": "Terminal access:",
+  "TT Fiber Akıllı Mod": "TT Smart Fiber",
+  "TT Fiber Dengeli (TTL3)": "TT Balanced Fiber (TTL3)",
+  "Agresif Mod (Disorder)": "Aggressive mode (Disorder)",
+  "Geçiş Modu (Kapalı)": "Passthrough (Off)",
+  "TCP Öncelikli (HTTP/2)": "Prefer TCP (HTTP/2)",
+  "Akıllı QUIC Bypass": "Smart QUIC bypass",
+  "Akıllı Liste (Auto)": "Smart list (Auto)",
+  "Sadece Liste": "List only",
+  "Durdu": "Stopped",
+  "Kapalı": "Off",
+  "Durum Alınamadı": "Status unavailable",
+  "Modem Varsayılanı": "Router default",
+  "Ayarlar kaydediliyor, Zapret servisi (nfqws2) yeniden başlatılıyor...": "Saving settings and restarting Zapret (nfqws2)...",
+  "Ayarlar kaydedildi ve Zapret servisi yeniden başlatıldı!": "Settings saved and Zapret restarted.",
+  "Hata oluştu!": "Something went wrong.",
+  "Zapret servisi (nfqws2) yeniden başlatılıyor...": "Restarting Zapret (nfqws2)...",
+  "Zapret servisi yeniden başlatıldı!": "Zapret restarted.",
+  "Zapret Pro durduruldu.": "Zapret Pro stopped.",
+  "Tüm ayarlar TT 1000M varsayılanlarına sıfırlansın mı?": "Reset all settings to the TT 1000M defaults?",
+  "Varsayılan ayarlara sıfırlanıyor...": "Restoring default settings...",
+  "GitHub üzerinden güncelleniyor...": "Updating from GitHub...",
+  "Güncelleme tamamlandı! Sayfa yenileniyor...": "Update complete. Reloading the page...",
+  "Güncelleme başarısız.": "Update failed.",
+  "Ağ taranıyor...": "Scanning the network...",
+  "Aktif cihaz bulunamadı.": "No active devices found.",
+  "Tarama başarısız.": "Scan failed.",
+  "+ Ekle": "+ Add",
+  "🙈 Domainleri Gizle": "🙈 Hide domains",
+  "Kayıt bulunamadı.": "No entries found.",
+  "Autohostlist temizlendi.": "Autohostlist cleared.",
+  "Bağlantı kurulamadı.": "Connection failed.",
+  "⏳ 7 platform ve DNS tutarlılığı test ediliyor (yaklaşık 5-7 sn)...": "⏳ Checking seven services and DNS consistency (about 5–7 seconds)...",
+  "Erişilemedi": "Unreachable",
+  "DNS Çözümleme Hatası": "DNS resolution failed",
+  "❌ Sağlık testi çalıştırılırken hata oluştu.": "❌ The health check failed.",
+  "Eşleşen log kaydı bulunamadı.": "No matching log entries.",
+  "Loglar okunurken hata oluştu.": "Unable to read logs.",
+  "Tüm sistem logları temizlensin mi?": "Clear all system logs?",
+  "Loglar temizlendi.": "Logs cleared.",
+  "🌙 Koyu": "🌙 Dark",
+  "Kapalı (Modem Varsayılanı)": "Off (router default)",
+  "https-dns-proxy Kurulu": "https-dns-proxy installed",
+  "Paket Kurulu Değil": "Package not installed",
+  "Geçerli bir https:// DoH adresi girin!": "Enter a valid DoH URL starting with https://",
+  "DNS eklentisi kuruluyor ve etkinleştiriliyor...": "Installing and enabling the DNS add-on...",
+  "DNS eklentisi kuruldu!": "DNS add-on installed.",
+  "Kurulum başarısız!": "Installation failed.",
+  "DNS eklentisi kapatılıyor...": "Disabling the DNS add-on...",
+  "https-dns-proxy paketi sistemden tamamen kaldırılsın mı?": "Remove the https-dns-proxy package completely?",
+  "Paket kaldırılıyor...": "Removing package...",
+  "Aktif & Koruyor": "Active and protecting",
+  "Çalışıyor (:8088)": "Running (:8088)",
+  "Şifreli DoH Aktif": "Encrypted DNS active",
+  "Varsayılan DNS": "Default DNS",
+  "▶ Canlı": "▶ Live",
+  "Duraklatıldı": "Paused",
+  "Healthy modülü kuruluyor...": "Installing Healthy...",
+  "Healthy aktif edildi!": "Healthy enabled.",
+  "Healthy modülü devre dışı bırakılsın mı?": "Disable Healthy?",
+  "Healthy kaldırıldı.": "Healthy removed.",
+  "Uygun parametre bulunamadı.": "No suitable settings found.",
+  "❌ Blockcheck çalıştırılırken bağlantı hatası oluştu.": "❌ Connection error during Blockcheck.",
+  "⏳ İnternet hattınız için çoklu platform testi yapılıyor (Discord, Kick, Twitch, Roblox — ~15 sn)...": "⏳ Testing Discord, Kick, Twitch and Roblox on your connection (about 15 seconds)...",
+  "Uygun strateji bulunamadı.": "No suitable strategy found.",
+  "❌ Test sırasında bağlantı hatası oluştu.": "❌ Connection error during the test.",
+  "Geçersiz komut": "Invalid command",
+  "Geçersiz veri": "Invalid data",
+  "Bulunamadı": "Not found",
+  "Eklenti Modülü Eksik": "Add-on module missing",
+  "zpro-healthy.sh modülü bulunamadı, Güncelle butonuna basın.": "zpro-healthy.sh is missing. Select Update.",
+  "zpro-healthy.sh indirilemedi! Lütfen önce üstten Güncelle butonuna basın.": "Could not download zpro-healthy.sh. Select Update first.",
+  "Modül bulunamadı.": "Module not found.",
+  "Güncelleme başarısız, logları kontrol edin.": "Update failed. Check the logs.",
+  "Bilinmeyen API isteği": "Unknown API request",
+  "Geçersiz domain": "Invalid domain",
+  "DNS çözümlemesi başarısız — Keenetic DNS (DoH/DoT) ayarınızı kontrol edin.": "DNS resolution failed. Check your Keenetic DNS settings (DoH/DoT).",
+  "İSS DNS yönlendirmesi tespit edildi — Modemden DoH/DoT (1.1.1.1) aktif edin.": "ISP DNS redirection detected. Enable DoH/DoT (1.1.1.1) on the router.",
+  "DPI veya zaman aşımı engeli — Farklı bir DPI profili (Dengeli veya Agresif) deneyin.": "DPI filtering or timeout. Try a different DPI profile (Balanced or Aggressive).",
+  "Hiçbir strateji yanıt alamadı. DNS (DoH) ayarınızı kontrol edin.": "No strategy received a response. Check your DNS (DoH) settings.",
+  "Multisplit (Minimum Yük)": "Multisplit (minimal load)",
+  "TTL2 Fake (Klasik)": "TTL2 Fake (classic)",
+  "Cihaz": "Device",
+  "Zaman aşımı": "Timeout",
+  "Cloudflare Aile Koruması (1.1.1.3)": "Cloudflare Family (1.1.1.3)",
+  "AdGuard DNS (Reklam & İzleyici Engelli)": "AdGuard DNS (ad and tracker blocking)",
+  "Quad9 Güvenlik Odaklı (9.9.9.9)": "Quad9 Security (9.9.9.9)",
+  "Mullvad Sıfır Kayıt (Gizlilik)": "Mullvad No-Log (privacy)",
+  "Modem Varsayılanı (Otomatik)": "Router default (automatic)",
+  "Yok (Modem Varsayılanı)": "None (router default)",
+  "[INFO] OPKG üzerinden 'https-dns-proxy' paketi kuruluyor...": "[INFO] Installing https-dns-proxy via OPKG...",
+  "[HATA] https-dns-proxy kurulamadı! İnternet ve OPKG bağlantısını kontrol edin.": "[ERROR] Could not install https-dns-proxy. Check internet and OPKG access.",
+  "[OK] Gizlilik DNS eklentisi ve https-dns-proxy paketi sistemden kaldırıldı.": "[OK] DNS add-on and https-dns-proxy removed.",
+  "[OK] Gizlilik DNS eklentisi devre dışı bırakıldı, modem varsayılan DNS'ine dönüldü.": "[OK] DNS add-on disabled. Router DNS defaults restored.",
+  "[OK] Healthy modem sağlık modülü kuruldu ve aktif edildi!": "[OK] Healthy installed and enabled.",
+  "[OK] Healthy modülü devre dışı bırakıldı ve kaldırıldı.": "[OK] Healthy disabled and removed.",
+  "Çalışıyor": "Running",
+  "Profil": "Profile",
+  "Yük": "Load",
+  "Bağlantı": "Connections",
+  "Kayıp": "Drops",
+  "Çekirdek • 1d / 5d / 15d": "cores • 1m / 5m / 15m",
+  "Boş": "Free",
+  "Önbellek": "Cached",
+  "Boş Alan": "Free space",
+  "Oturum": "sessions",
+  "Smart Cihazlara eklendi!": "added to Smart devices.",
+  "eklendi!": "added.",
+  "silindi.": "removed.",
+  "uygulandı!": "applied.",
+  "router üzerinden test ediliyor...": "is being tested from the router...",
+  "erişilebilir!": "is reachable!",
+  "HTTP Kodu": "HTTP status",
+  "Yanıt Süresi": "Response time",
+  "sn": "s",
+  "yanıt vermedi": "did not respond",
+  "Sebep": "Reason",
+  "Yönlendirme": "Redirect",
+  "Skor": "Score",
+  "Ort": "Avg",
+  "DNS Durumu": "DNS status",
+  "için 5 farklı DPI stratejisi test ediliyor (yaklaşık 10-15 sn)...": "— testing five DPI strategies (about 10–15 seconds)...",
+  "En Hızlı": "Fastest",
+  "Otomatik Uygulandı!": "Applied automatically.",
+  "Site • Ort": "sites • Avg",
+  "İnternetiniz İçin En İyi": "Best for your connection",
+  "Uygulandı!": "Applied.",
+  "Sağlıklı (": "Healthy ("
+};
+const LOG_TEXT = [
+  ["Varsayılan yapılandırma hazırlandı (Profil: ", "Default configuration created (profile: "],
+  ["Geçiş modu (passthrough) aktif; nfqws2 başlatılmadı.", "Passthrough enabled. nfqws2 was not started."],
+  ["HATA: nfqws2 bulunamadı", "ERROR: nfqws2 not found"],
+  ["nfqws2 ilk denemede hata verdi", "nfqws2 failed on the first attempt"],
+  ["standart parametrelerle deneniyor...", "retrying with the default parameters..."],
+  ["HATA: nfqws2 başlatılamadı (Profil: ", "ERROR: Could not start nfqws2 (profile: "],
+  ["İnternetin kesilmemesi için firewall kuralları temizleniyor.", "Clearing firewall rules to keep the connection available."],
+  ["Özel NFQWS2_OPT hatalı olabilir; güvenli TT Dengeli (tt_fiber_ttl3) profiline dönülüyor...", "Custom NFQWS2_OPT may be invalid. Restoring TT Balanced (tt_fiber_ttl3)..."],
+  ["nfqws2 ve firewall kuralları başlatıldı (Profil: ", "Started nfqws2 and applied firewall rules (profile: "],
+  [", Filtre: ", ", filter: "],
+  ["nfqws2 ve ZPro firewall kuralları durduruldu.", "Stopped nfqws2 and removed ZPro firewall rules."],
+  ["Auto-Blockcheck başarılı: ", "Auto-Blockcheck succeeded: "],
+  ["Otomatik İSS Optimizasyonu: ", "Automatic ISP optimization: "],
+  ["sn) uygulandı.", "s) applied."],
+  ["Fabrika varsayılan ayarlarına sıfırlandı.", "Factory defaults restored."],
+  ["GitHub üzerinden güncelleme kontrol ediliyor", "Checking for updates on GitHub"],
+  ["Güncelleme iptal: ", "Update cancelled: "],
+  [" sözdizimi doğrulamasından geçemedi.", " failed syntax validation."],
+  ["Güncelleme hatası: ", "Update failed: "],
+  [" indirilemedi; mevcut kurulum korundu.", " could not be downloaded. Existing installation preserved."],
+  ["Güncelleme doğrulandı ve tamamlandı!", "Update verified and completed."],
+  ["nfqws2 durmuş tespit edildi, otomatik yeniden başlatılıyor.", "nfqws2 stopped. Restarting automatically."],
+  ["HATA: https-dns-proxy kurulu değil.", "ERROR: https-dns-proxy is not installed."],
+  ["Gizlilik DNS başlatıldı: ", "Encrypted DNS started: "],
+  ["Gizlilik DNS devre dışı bırakıldı.", "Encrypted DNS disabled."],
+  ["Multisplit (Minimum Yük)", "Multisplit (minimal load)"],
+  ["TTL2 Fake (Klasik)", "TTL2 Fake (classic)"]
+];
+// Settings also work for the current page if the browser blocks storage.
+const sessionPreferences = new Map();
+function readPreference(key) {
+  if (sessionPreferences.has(key)) return sessionPreferences.get(key);
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+function savePreference(key, value) {
+  sessionPreferences.set(key, value);
+  try { localStorage.setItem(key, value); } catch { /* Session only. */ }
+}
+let language = readPreference('zpro_lang') === 'en' ? 'en' : 'tr';
+
+function t(text) {
+  return language === 'en' && Object.prototype.hasOwnProperty.call(ENGLISH, text)
+    ? ENGLISH[text] : text;
+}
+
+// Values interpolated into translated result markup must stay plain text.
+function escapeText(value) {
+  return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function uptimeText(value) {
+  return language === 'en' && value
+    ? value.replace(/^(\d+)g (\d+)s (\d+)d$/, '$1d $2h $3m') : value;
+}
+
+function serverMessage(text) {
+  if (!text || language === 'tr') return text;
+  return text.split(/(?=\[(?:INFO|HATA|OK)\] )/).map(line => {
+    const msg = line.trim();
+    const installed = msg.match(/^\[OK\] (.+) kuruldu ve aktif edildi!$/);
+    if (installed && t(msg) === msg) return '[OK] ' + t(installed[1]) + ' installed and enabled.';
+    return t(msg).replace(/^\[HATA\] Geçersiz DNS paketi:/, '[ERROR] Invalid DNS package:');
+  }).join(' ');
+}
+
+function logText(line) {
+  if (language === 'tr') return line;
+  for (const [source, replacement] of LOG_TEXT) line = line.replace(source, replacement);
+  return line;
+}
+
+const staticLabels = [];
+function collectLabels() {
+  const walker = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const original = node.data;
+    const key = original.trim();
+    if (Object.prototype.hasOwnProperty.call(ENGLISH, key)) {
+      staticLabels.push(() => { if (node.isConnected) node.data = original.replace(key, t(key)); });
+    }
+  }
+  for (const attribute of ['placeholder', 'title', 'aria-label']) {
+    document.querySelectorAll('[' + attribute + ']').forEach(el => {
+      const original = el.getAttribute(attribute);
+      staticLabels.push(() => el.setAttribute(attribute, t(original)));
+    });
+  }
+}
+
+// Keep the last displayed values. Switching languages must not submit a form,
+// rerun a diagnostic, start another timer or overwrite unsaved settings.
+const dynamicLabels = new Map();
+function bindLabel(el, render, property = 'textContent') {
+  const update = () => { el[property] = render(); };
+  dynamicLabels.set(el, update);
+  update();
+}
+
+function applyLanguage() {
+  document.documentElement.lang = language;
+  const picker = document.getElementById('ui-language');
+  if (picker) picker.value = language;
+  staticLabels.forEach(update => update());
+  dynamicLabels.forEach(update => update());
+}
+
+collectLabels();
+applyLanguage();
+document.getElementById('ui-language')?.addEventListener('change', event => {
+  language = event.target.value === 'en' ? 'en' : 'tr';
+  savePreference('zpro_lang', language);
+  applyLanguage();
+  document.getElementById('toast').classList.add('hidden');
+  if (logsLoaded) renderLogs();
+});
+
 const API = '/cgi-bin/api.cgi';
 
 let currentListType = 'clients';
@@ -31,7 +426,7 @@ const FILTER_NAMES = {
 
 function showToast(msg, isErr = false) {
   const t = document.getElementById('toast');
-  t.textContent = msg;
+  t.textContent = serverMessage(msg);
   t.style.borderColor = isErr ? '#ef4444' : '#10b981';
   t.classList.remove('hidden');
   setTimeout(() => t.classList.add('hidden'), 3200);
@@ -61,30 +456,30 @@ async function refreshStatus(syncForm = false) {
 
     if (s.running) {
       pill.className = 'status-pill online';
-      stText.textContent = `Çalışıyor (PID ${s.pid})`;
-      document.getElementById('stat-engine').textContent = 'Aktif';
+      bindLabel(stText, () => `${t('Çalışıyor')} (PID ${s.pid})`);
+      bindLabel(document.getElementById('stat-engine'), () => t('Aktif'));
     } else {
       pill.className = 'status-pill offline';
-      stText.textContent = 'Durdu';
-      document.getElementById('stat-engine').textContent = 'Durdu';
+      bindLabel(stText, () => t('Durdu'));
+      bindLabel(document.getElementById('stat-engine'), () => t('Durdu'));
     }
 
     const rssMb = s.nfqws_rss_kb ? `${(s.nfqws_rss_kb / 1024).toFixed(1)} MB` : '-';
     document.getElementById('stat-ver').textContent = `Zapret2 ${s.zapret_version} • RAM: ${rssMb}`;
     document.getElementById('ver-badge').textContent = s.zapret_version || 'v2';
-    document.getElementById('stat-quic').textContent = QUIC_NAMES[s.quic_mode] || s.quic_mode;
-    document.getElementById('stat-profile').textContent = `Profil: ${PROFILE_NAMES[s.dpi_profile] || s.dpi_profile}`;
+    bindLabel(document.getElementById('stat-quic'), () => t(QUIC_NAMES[s.quic_mode] || s.quic_mode));
+    bindLabel(document.getElementById('stat-profile'), () => `${t('Profil')}: ${t(PROFILE_NAMES[s.dpi_profile] || s.dpi_profile)}`);
 
     const memPct = s.mem_total_mb ? Math.min(100, Math.round((s.mem_used_mb / s.mem_total_mb) * 100)) : 0;
     document.getElementById('stat-mem').textContent = `${s.mem_used_mb} / ${s.mem_total_mb} MB`;
     document.getElementById('mem-bar').style.width = `${memPct}%`;
-    document.getElementById('stat-uptime').textContent = `Yük: ${s.load_avg} • ${s.uptime}`;
+    bindLabel(document.getElementById('stat-uptime'), () => `${t('Yük')}: ${s.load_avg} • ${uptimeText(s.uptime)}`);
 
     document.getElementById('stat-wan-big').textContent = s.wan_iface || '-';
-    document.getElementById('stat-drops').textContent = `Bağlantı: ${s.conntrack_count || 0} • Kayıp: ${s.queue_drops}`;
+    bindLabel(document.getElementById('stat-drops'), () => `${t('Bağlantı')}: ${s.conntrack_count || 0} • ${t('Kayıp')}: ${s.queue_drops}`);
 
-    document.getElementById('active-filter-badge').textContent = FILTER_NAMES[s.filter_mode] || s.filter_mode;
-    document.getElementById('pp-quic').textContent = s.quic_mode === 'tcp_force' ? 'TCP Zorla' : (s.quic_mode === 'bypass' ? 'UDP Fake' : 'Kapalı');
+    bindLabel(document.getElementById('active-filter-badge'), () => t(FILTER_NAMES[s.filter_mode] || s.filter_mode));
+    bindLabel(document.getElementById('pp-quic'), () => t(s.quic_mode === 'tcp_force' ? 'TCP Zorla' : (s.quic_mode === 'bypass' ? 'UDP Fake' : 'Kapalı')));
 
     if (s.counts) {
       document.getElementById('cnt-user').textContent = s.counts.user;
@@ -106,9 +501,9 @@ async function refreshStatus(syncForm = false) {
       toggleCustomBox();
     }
   } catch (e) {
-    document.getElementById('dns-pkg-badge').textContent = 'Durum Alınamadı';
-    document.getElementById('dns-sys-val').textContent = 'Modem Varsayılanı';
-    document.getElementById('dns-active-val').textContent = 'Kapalı';
+    bindLabel(document.getElementById('dns-pkg-badge'), () => t('Durum Alınamadı'));
+    bindLabel(document.getElementById('dns-sys-val'), () => t('Modem Varsayılanı'));
+    bindLabel(document.getElementById('dns-active-val'), () => t('Kapalı'));
     console.error(e);
   }
 }
@@ -184,7 +579,7 @@ document.getElementById('btn-stop').addEventListener('click', async () => {
 });
 
 document.getElementById('btn-reset').addEventListener('click', async () => {
-  if (!confirm('Tüm ayarlar TT 1000M varsayılanlarına sıfırlansın mı?')) return;
+  if (!confirm(t('Tüm ayarlar TT 1000M varsayılanlarına sıfırlansın mı?'))) return;
   showToast('Varsayılan ayarlara sıfırlanıyor...');
   await apiPost('factory_reset');
   setTimeout(() => refreshStatus(true), 1200);
@@ -207,25 +602,25 @@ async function scanLanDevices() {
   const hideBtn = document.getElementById('btn-hide-lan');
   grid.classList.remove('hidden');
   hideBtn.classList.remove('hidden');
-  grid.innerHTML = '<div style="color:var(--muted);padding:10px;">Ağ taranıyor...</div>';
+  bindLabel(grid, () => `<div style="color:var(--muted);padding:10px;">${t('Ağ taranıyor...')}</div>`, 'innerHTML');
   try {
     const res = await apiGet({ action: 'lan_devices' });
     const devs = res.devices || [];
     if (!devs.length) {
-      grid.innerHTML = '<div style="color:var(--muted);padding:10px;">Aktif cihaz bulunamadı.</div>';
+      bindLabel(grid, () => `<div style="color:var(--muted);padding:10px;">${t('Aktif cihaz bulunamadı.')}</div>`, 'innerHTML');
       return;
     }
-    grid.innerHTML = devs.map(d => `
+    bindLabel(grid, () => devs.map(d => `
       <div class="domain-item">
         <div class="dev-meta">
-          <span class="dev-name">${d.name}</span>
+          <span class="dev-name">${escapeText(d.name === 'Cihaz' ? t('Cihaz') : d.name)}</span>
           <span class="dev-ip">${d.ip} • ${d.mac}</span>
         </div>
-        <button class="btn btn-primary-soft btn-xs" onclick="addClientIp('${d.ip}')">+ Ekle</button>
+        <button class="btn btn-primary-soft btn-xs" onclick="addClientIp('${d.ip}')">${t('+ Ekle')}</button>
       </div>
-    `).join('');
+    `).join(''), 'innerHTML');
   } catch (e) {
-    grid.innerHTML = '<div style="color:var(--muted);padding:10px;">Tarama başarısız.</div>';
+    bindLabel(grid, () => `<div style="color:var(--muted);padding:10px;">${t('Tarama başarısız.')}</div>`, 'innerHTML');
   }
 }
 
@@ -237,7 +632,7 @@ document.getElementById('btn-hide-lan').addEventListener('click', () => {
 window.addClientIp = async function(ip) {
   const res = await apiPost('add_list', { type: 'clients', item: ip });
   if (res.ok) {
-    showToast(`${ip} Smart Cihazlara eklendi!`);
+    showToast(`${ip} ${t('Smart Cihazlara eklendi!')}`);
     if (currentListType === 'clients') loadList('clients');
     refreshStatus(false);
   }
@@ -259,7 +654,7 @@ function updatePrivacyUI() {
   const container = document.getElementById('list-container');
   const privBtn = document.getElementById('btn-privacy-toggle');
 
-  privBtn.textContent = privacyHidden ? '👁️ Domainleri Göster' : '🙈 Domainleri Gizle';
+  bindLabel(privBtn, () => t(privacyHidden ? '👁️ Domainleri Göster' : '🙈 Domainleri Gizle'));
 
   if (isSensitive && privacyHidden) {
     notice.classList.remove('hidden');
@@ -293,9 +688,10 @@ function renderList() {
   const container = document.getElementById('list-container');
   const filtered = currentListItems.filter(x => x.toLowerCase().includes(q));
   if (!filtered.length) {
-    container.innerHTML = '<div style="color:var(--muted);padding:12px;">Kayıt bulunamadı.</div>';
+    bindLabel(container, () => `<div style="color:var(--muted);padding:12px;">${t('Kayıt bulunamadı.')}</div>`, 'innerHTML');
     return;
   }
+  dynamicLabels.delete(container);
   container.innerHTML = filtered.map(item => `
     <div class="domain-item" title="${item.replace(/"/g, '&quot;')}">
       <span>${item}</span>
@@ -317,7 +713,7 @@ document.getElementById('btn-list-add').addEventListener('click', async () => {
   const res = await apiPost('add_list', { type: target, item });
   if (res.ok) {
     inp.value = '';
-    showToast(`${item} eklendi!`);
+    showToast(`${item} ${t('eklendi!')}`);
     loadList(target);
     refreshStatus(false);
   }
@@ -326,7 +722,7 @@ document.getElementById('btn-list-add').addEventListener('click', async () => {
 window.deleteListItem = async function(item) {
   const res = await apiPost('del_list', { type: currentListType, item });
   if (res.ok) {
-    showToast(`${item} silindi.`);
+    showToast(`${item} ${t('silindi.')}`);
     loadList(currentListType);
     refreshStatus(false);
   }
@@ -343,15 +739,15 @@ document.getElementById('btn-clear-auto').addEventListener('click', async () => 
 async function runDomainTest(dom) {
   const out = document.getElementById('test-result');
   out.classList.remove('hidden');
-  out.innerHTML = `⏳ <strong>${dom}</strong> router üzerinden test ediliyor...`;
+  bindLabel(out, () => `⏳ <strong>${escapeText(dom)}</strong> ${t('router üzerinden test ediliyor...')}`, 'innerHTML');
   const res = await apiGet({ action: 'test_domain', domain: dom });
   if (res.ok) {
-    out.innerHTML = `✅ <strong>${res.domain}</strong> erişilebilir! <br>
-      <span style="color:var(--muted)">DNS IP: ${res.dns_ip} &bull; HTTP Kodu: <b>${res.http_code}</b> &bull; Yanıt Süresi: <b>${res.time_sec} sn</b></span>`;
+    bindLabel(out, () => `✅ <strong>${escapeText(res.domain)}</strong> ${t('erişilebilir!')} <br>
+      <span style="color:var(--muted)">DNS IP: ${escapeText(res.dns_ip)} &bull; ${t('HTTP Kodu')}: <b>${res.http_code}</b> &bull; ${t('Yanıt Süresi')}: <b>${res.time_sec} ${t('sn')}</b></span>`, 'innerHTML');
   } else {
-    out.innerHTML = `❌ <strong>${res.domain || dom}</strong> yanıt vermedi (HTTP ${res.http_code || '000'}). <br>
-      <span style="color:#fbbf24">Sebep: ${res.reason || 'Bağlantı kurulamadı.'}</span><br>
-      <span style="color:var(--muted)">DNS IP: ${res.dns_ip || '-'}</span>`;
+    bindLabel(out, () => `❌ <strong>${escapeText(res.domain || dom)}</strong> ${t('yanıt vermedi')} (HTTP ${res.http_code || '000'}). <br>
+      <span style="color:#fbbf24">${t('Sebep')}: ${escapeText(t(res.reason || 'Bağlantı kurulamadı.'))}</span><br>
+      <span style="color:var(--muted)">DNS IP: ${escapeText(res.dns_ip || '-')}</span>`, 'innerHTML');
   }
 }
 
@@ -370,39 +766,42 @@ document.querySelectorAll('.chip').forEach(c => {
 document.getElementById('btn-health-check').addEventListener('click', async () => {
   const box = document.getElementById('health-result');
   box.classList.remove('hidden');
-  box.innerHTML = '⏳ 7 platform ve DNS tutarlılığı test ediliyor (yaklaşık 5-7 sn)...';
+  bindLabel(box, () => t('⏳ 7 platform ve DNS tutarlılığı test ediliyor (yaklaşık 5-7 sn)...'), 'innerHTML');
   try {
     const res = await apiGet({ action: 'health_check' });
-    const rows = (res.results || []).map(r => {
+    const rows = () => (res.results || []).map(r => {
       const codeNum = parseInt(r.code || '0', 10);
-      const statusTxt = r.ok ? (codeNum >= 300 && codeNum < 400 ? `${r.code} Yönlendirme` : `${r.code} OK`) : 'Erişilemedi';
+      const statusTxt = r.ok ? (codeNum >= 300 && codeNum < 400 ? `${r.code} ${t('Yönlendirme')}` : `${r.code} OK`) : t('Erişilemedi');
       return `
         <div class="health-row">
-          <span>${r.ok ? '✅' : '❌'} <strong>${r.domain}</strong> <small style="color:var(--muted)">(${r.dns || '-'})</small></span>
+          <span>${r.ok ? '✅' : '❌'} <strong>${escapeText(r.domain)}</strong> <small style="color:var(--muted)">(${escapeText(r.dns || '-')})</small></span>
           <span style="color:${r.ok ? 'var(--accent)' : '#f87171'};font-weight:600;">${statusTxt} • ${r.time}s</span>
         </div>
       `;
     }).join('');
-    box.innerHTML = `
-      <div class="health-score">Skor: ${res.score} / ${res.total} &bull; Ort: ${res.avg_time || '0'}s</div>
+    bindLabel(box, () => `
+      <div class="health-score">${t('Skor')}: ${res.score} / ${res.total} &bull; ${t('Ort')}: ${res.avg_time || '0'}s</div>
       <div style="font-size:0.8rem;color:var(--muted);margin-bottom:10px;">
-        DNS Durumu: <strong style="color:${res.dns_ok ? 'var(--accent)' : '#f87171'}">${res.dns_ok ? 'Sağlıklı (' + res.dns_sample + ')' : 'DNS Çözümleme Hatası'}</strong>
+        ${t('DNS Durumu')}: <strong style="color:${res.dns_ok ? 'var(--accent)' : '#f87171'}">${res.dns_ok ? t('Sağlıklı (') + escapeText(res.dns_sample) + ')' : t('DNS Çözümleme Hatası')}</strong>
       </div>
-      ${rows}
-    `;
+      ${rows()}
+    `, 'innerHTML');
   } catch (e) {
-    box.innerHTML = '❌ Sağlık testi çalıştırılırken hata oluştu.';
+    bindLabel(box, () => t('❌ Sağlık testi çalıştırılırken hata oluştu.'), 'innerHTML');
   }
 });
 
 // Logs (Searchable & Color-Coded)
+let logsLoaded = false;
 let rawLogLines = [];
 let logFilter = 'all';
 
 function renderLogs() {
+  logsLoaded = true;
   const box = document.getElementById('log-box');
+  dynamicLabels.delete(box);
   const q = (document.getElementById('log-search')?.value || '').trim().toLowerCase();
-  const filtered = rawLogLines.filter(line => {
+  const filtered = rawLogLines.map(logText).filter(line => {
     const low = line.toLowerCase();
     if (logFilter === 'err' && !low.includes('hata') && !low.includes('error') && !low.includes('fail')) return false;
     if (logFilter === 'dns' && !low.includes('dns')) return false;
@@ -411,7 +810,7 @@ function renderLogs() {
     return true;
   });
   if (!filtered.length) {
-    box.innerHTML = '<div style="padding:12px;color:var(--muted);">Eşleşen log kaydı bulunamadı.</div>';
+    box.innerHTML = `<div style="padding:12px;color:var(--muted);">${t('Eşleşen log kaydı bulunamadı.')}</div>`;
     return;
   }
   box.innerHTML = filtered.map(line => {
@@ -422,9 +821,8 @@ function renderLogs() {
     let cls = '';
     if (low.includes('hata') || low.includes('error') || low.includes('fail')) cls = 'log-err';
     else if (low.includes('dns')) cls = 'log-dns';
-    else if (low.includes('başlatıldı') || low.includes('tamamlandı') || low.includes('ok')) cls = 'log-ok';
-    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    return `<div class="log-row ${cls}">${ts ? `<span class="log-ts">${esc(ts)}</span>` : ''}<span class="log-msg">${esc(msg)}</span></div>`;
+    else if (low.includes('başlatıldı') || low.includes('tamamlandı') || low.includes('started') || low.includes('completed') || low.includes('ok')) cls = 'log-ok';
+    return `<div class="log-row ${cls}">${ts ? `<span class="log-ts">${escapeText(ts)}</span>` : ''}<span class="log-msg">${escapeText(msg)}</span></div>`;
   }).join('');
   box.scrollTop = box.scrollHeight;
 }
@@ -436,7 +834,8 @@ async function loadLogs() {
     rawLogLines = res.lines || [];
     renderLogs();
   } catch (e) {
-    box.textContent = 'Loglar okunurken hata oluştu.';
+    logsLoaded = false;
+    bindLabel(box, () => t('Loglar okunurken hata oluştu.'));
   }
 }
 
@@ -451,7 +850,7 @@ document.querySelectorAll('#log-filters .subtab-btn').forEach(b => {
   });
 });
 document.getElementById('btn-clear-logs').addEventListener('click', async () => {
-  if (!confirm('Tüm sistem logları temizlensin mi?')) return;
+  if (!confirm(t('Tüm sistem logları temizlensin mi?'))) return;
   await apiPost('clear_logs');
   rawLogLines = [];
   renderLogs();
@@ -477,27 +876,27 @@ function applyTheme(name) {
   r.setProperty('--accent-glow', t.glow);
   r.setProperty('--btn-text', t.btnText);
   document.querySelectorAll('.tdot').forEach(d => d.classList.toggle('active', d.dataset.theme === name));
-  localStorage.setItem('zpro_theme', name);
+  savePreference('zpro_theme', name);
 }
 
 function applyMode(mode) {
   const isLight = mode === 'light';
   document.documentElement.setAttribute('data-mode', isLight ? 'light' : 'dark');
   const btn = document.getElementById('btn-mode-toggle');
-  if (btn) btn.textContent = isLight ? '🌙 Koyu' : '☀️ Açık';
-  localStorage.setItem('zpro_mode', isLight ? 'light' : 'dark');
+  if (btn) bindLabel(btn, () => t(isLight ? '🌙 Koyu' : '☀️ Açık'));
+  savePreference('zpro_mode', isLight ? 'light' : 'dark');
 }
 
 document.getElementById('btn-mode-toggle').addEventListener('click', () => {
-  const cur = localStorage.getItem('zpro_mode') || 'dark';
+  const cur = readPreference('zpro_mode') || 'dark';
   applyMode(cur === 'dark' ? 'light' : 'dark');
 });
 
 document.querySelectorAll('.tdot').forEach(d => {
   d.addEventListener('click', () => applyTheme(d.dataset.theme));
 });
-applyMode(localStorage.getItem('zpro_mode') || 'dark');
-applyTheme(localStorage.getItem('zpro_theme') || 'emerald');
+applyMode(readPreference('zpro_mode') || 'dark');
+applyTheme(readPreference('zpro_theme') || 'emerald');
 
 // ISP Quick Chips
 document.querySelectorAll('.isp-chip').forEach(btn => {
@@ -506,7 +905,7 @@ document.querySelectorAll('.isp-chip').forEach(btn => {
     if (r) {
       r.checked = true;
       toggleCustomBox();
-      showToast(`${btn.textContent} profili seçildi — Kaydet'e basarak uygulayabilirsiniz.`);
+    showToast(language === 'en' ? `${btn.textContent} selected. Click Save and apply settings to use this profile.` : `${btn.textContent} profili seçildi — Kaydet'e basarak uygulayabilirsiniz.`);
     }
   });
 });
@@ -515,9 +914,9 @@ document.querySelectorAll('.isp-chip').forEach(btn => {
 async function loadDnsStatus() {
   try {
     const s = await apiGet({ action: 'dns_status' });
-    document.getElementById('dns-sys-val').textContent = s.system_dns || 'Modem Varsayılanı';
-    document.getElementById('dns-active-val').textContent = (s.enabled === '1' && s.running) ? s.provider_name : 'Kapalı (Modem Varsayılanı)';
-    document.getElementById('dns-pkg-badge').textContent = s.pkg_installed ? 'https-dns-proxy Kurulu' : 'Paket Kurulu Değil';
+    bindLabel(document.getElementById('dns-sys-val'), () => t(s.system_dns || 'Modem Varsayılanı'));
+    bindLabel(document.getElementById('dns-active-val'), () => t((s.enabled === '1' && s.running) ? s.provider_name : 'Kapalı (Modem Varsayılanı)'));
+    bindLabel(document.getElementById('dns-pkg-badge'), () => t(s.pkg_installed ? 'https-dns-proxy Kurulu' : 'Paket Kurulu Değil'));
     if (s.custom_url) document.getElementById('custom-doh-url').value = s.custom_url;
 
     const isOn = s.enabled === '1';
@@ -531,9 +930,9 @@ async function loadDnsStatus() {
       if (b) b.classList.toggle('hidden', !active);
     });
   } catch (e) {
-    document.getElementById('dns-pkg-badge').textContent = 'Durum Alınamadı';
-    document.getElementById('dns-sys-val').textContent = 'Modem Varsayılanı';
-    document.getElementById('dns-active-val').textContent = 'Kapalı';
+    bindLabel(document.getElementById('dns-pkg-badge'), () => t('Durum Alınamadı'));
+    bindLabel(document.getElementById('dns-sys-val'), () => t('Modem Varsayılanı'));
+    bindLabel(document.getElementById('dns-active-val'), () => t('Kapalı'));
     console.error(e);
   }
 }
@@ -564,7 +963,7 @@ document.getElementById('btn-dns-disable').addEventListener('click', async () =>
 });
 
 document.getElementById('btn-dns-purge').addEventListener('click', async () => {
-  if (!confirm('https-dns-proxy paketi sistemden tamamen kaldırılsın mı?')) return;
+  if (!confirm(t('https-dns-proxy paketi sistemden tamamen kaldırılsın mı?'))) return;
   showToast('Paket kaldırılıyor...');
   await apiPost('dns_remove', { mode: 'purge' });
   loadDnsStatus();
@@ -637,19 +1036,19 @@ async function loadHealthy() {
     setRing('g-cpu-ring', cpuPct);
     document.getElementById('g-cpu-pct').textContent = `${cpuPct}%`;
     document.getElementById('h-cpu-load').textContent = `${h.cpu.load1} / ${h.cpu.load5} / ${h.cpu.load15}`;
-    document.getElementById('h-cpu-sub').textContent = `${cores} Çekirdek • 1d / 5d / 15d`;
+    bindLabel(document.getElementById('h-cpu-sub'), () => `${cores} ${t('Çekirdek • 1d / 5d / 15d')}`);
 
     const mPct = h.memory.total_mb ? Math.min(100, Math.round((h.memory.used_mb / h.memory.total_mb) * 100)) : 0;
     setRing('g-mem-ring', mPct);
     document.getElementById('g-mem-pct').textContent = `${mPct}%`;
     document.getElementById('h-mem').textContent = `${h.memory.used_mb} / ${h.memory.total_mb} MB`;
-    document.getElementById('h-mem-sub').textContent = `Boş: ${h.memory.free_mb} MB • Önbellek: ${h.memory.cached_mb} MB`;
+    bindLabel(document.getElementById('h-mem-sub'), () => `${t('Boş')}: ${h.memory.free_mb} MB • ${t('Önbellek')}: ${h.memory.cached_mb} MB`);
 
     const dPct = Math.min(100, h.disk.pct || 0);
     setRing('g-disk-ring', dPct);
     document.getElementById('g-disk-pct').textContent = `${dPct}%`;
     document.getElementById('h-disk').textContent = `${h.disk.used_mb} / ${h.disk.total_mb} MB`;
-    document.getElementById('h-disk-sub').textContent = `Boş Alan: ${h.disk.free_mb} MB`;
+    bindLabel(document.getElementById('h-disk-sub'), () => `${t('Boş Alan')}: ${h.disk.free_mb} MB`);
 
     // Live WAN speed Mbps delta
     const nowMs = Date.now();
@@ -671,15 +1070,15 @@ async function loadHealthy() {
     document.getElementById('h-wan-total').textContent = `↓ ${fmtBytes(h.network.rx_mb)} / ↑ ${fmtBytes(h.network.tx_mb)}`;
     renderSpark('chart-wan', histRx, histTx);
 
-    document.getElementById('h-ct-live').textContent = `${h.network.conntrack_cur} / ${h.network.conntrack_max} Oturum`;
+    bindLabel(document.getElementById('h-ct-live'), () => `${h.network.conntrack_cur} / ${h.network.conntrack_max} ${t('Oturum')}`);
     renderSpark('chart-cpu', histCpu);
 
-    document.getElementById('h-uptime').textContent = h.uptime || '-';
+    bindLabel(document.getElementById('h-uptime'), () => uptimeText(h.uptime) || '-');
 
     if (h.ping) {
-      document.getElementById('h-ping').textContent = `${h.ping.cloudflare}`;
-      document.getElementById('h-ping-badge').textContent = `Ping: ${h.ping.cloudflare}`;
-      document.getElementById('h-ping-sub').textContent = `1.1.1.1: ${h.ping.cloudflare} • 8.8.8.8: ${h.ping.google}`;
+      bindLabel(document.getElementById('h-ping'), () => `${t(h.ping.cloudflare)}`);
+      bindLabel(document.getElementById('h-ping-badge'), () => `Ping: ${t(h.ping.cloudflare)}`);
+      bindLabel(document.getElementById('h-ping-sub'), () => `1.1.1.1: ${t(h.ping.cloudflare)} • 8.8.8.8: ${t(h.ping.google)}`);
     }
     if (h.system) {
       document.getElementById('h-arch').textContent = h.system.arch || '-';
@@ -689,7 +1088,7 @@ async function loadHealthy() {
     const setSvc = (id, ok, okTxt, noTxt) => {
       const el = document.getElementById(id);
       if (!el) return;
-      el.textContent = ok ? `● ${okTxt}` : `○ ${noTxt}`;
+      bindLabel(el, () => ok ? `● ${t(okTxt)}` : `○ ${t(noTxt)}`);
       el.style.color = ok ? 'var(--accent)' : '#f87171';
     };
     setSvc('h-svc-nfq', h.services && h.services.nfqws2, 'Aktif & Koruyor', 'Durdu');
@@ -716,8 +1115,8 @@ function stopHealthyLoop() {
 
 document.getElementById('btn-healthy-live').addEventListener('click', () => {
   healthyLive = !healthyLive;
-  document.getElementById('btn-healthy-live').textContent = healthyLive ? '⏸ Duraklat' : '▶ Canlı';
-  document.getElementById('h-live-badge').textContent = healthyLive ? 'Canlı (3sn)' : 'Duraklatıldı';
+  bindLabel(document.getElementById('btn-healthy-live'), () => t(healthyLive ? '⏸ Duraklat' : '▶ Canlı'));
+  bindLabel(document.getElementById('h-live-badge'), () => t(healthyLive ? 'Canlı (2sn)' : 'Duraklatıldı'));
   if (healthyLive) loadHealthy(); else stopHealthyLoop();
 });
 
@@ -733,7 +1132,7 @@ document.getElementById('btn-healthy-install').addEventListener('click', async (
 });
 
 document.getElementById('btn-healthy-remove').addEventListener('click', async () => {
-  if (!confirm('Healthy modülü devre dışı bırakılsın mı?')) return;
+  if (!confirm(t('Healthy modülü devre dışı bırakılsın mı?'))) return;
   await apiPost('healthy_remove');
   showToast('Healthy kaldırıldı.');
   loadHealthy();
@@ -746,48 +1145,48 @@ document.getElementById('btn-auto-bc').addEventListener('click', async () => {
   const dom = (document.getElementById('bc-domain').value || 'discord.com').trim();
   const box = document.getElementById('bc-result');
   box.classList.remove('hidden');
-  box.innerHTML = `⏳ <strong>${dom}</strong> için 5 farklı DPI stratejisi test ediliyor (yaklaşık 10-15 sn)...`;
+  bindLabel(box, () => `⏳ <strong>${escapeText(dom)}</strong> ${t('için 5 farklı DPI stratejisi test ediliyor (yaklaşık 10-15 sn)...')}`, 'innerHTML');
   try {
     const res = await apiGet({ action: 'auto_blockcheck', domain: dom });
-    const rows = (res.results || []).map(r => `
+    const rows = () => (res.results || []).map(r => `
       <div class="health-row">
-        <span>${r.ok ? '✅' : '❌'} ${r.name}</span>
+        <span>${r.ok ? '✅' : '❌'} ${escapeText(t(r.name))}</span>
         <span style="color:var(--muted)">HTTP ${r.code} • ${r.time}s</span>
       </div>
     `).join('');
     if (res.ok) {
-      box.innerHTML = `<div style="color:var(--accent);font-weight:700;margin-bottom:6px;">🏆 En Hızlı: ${res.best_name} (${res.best_time}s) — Otomatik Uygulandı!</div>${rows}`;
-      showToast(`${res.best_name} uygulandı!`);
+      bindLabel(box, () => `<div style="color:var(--accent);font-weight:700;margin-bottom:6px;">🏆 ${t('En Hızlı')}: ${escapeText(t(res.best_name))} (${res.best_time}s) — ${t('Otomatik Uygulandı!')}</div>${rows()}`, 'innerHTML');
+      showToast(`${t(res.best_name)} ${t('uygulandı!')}`);
       refreshStatus(true);
     } else {
-      box.innerHTML = `<div style="color:#f87171;font-weight:700;margin-bottom:6px;">❌ ${res.error || 'Uygun parametre bulunamadı.'}</div>${rows}`;
+      bindLabel(box, () => `<div style="color:#f87171;font-weight:700;margin-bottom:6px;">❌ ${escapeText(t(res.error || 'Uygun parametre bulunamadı.'))}</div>${rows()}`, 'innerHTML');
     }
   } catch (e) {
-    box.innerHTML = '❌ Blockcheck çalıştırılırken bağlantı hatası oluştu.';
+    bindLabel(box, () => t('❌ Blockcheck çalıştırılırken bağlantı hatası oluştu.'), 'innerHTML');
   }
 });
 
 document.getElementById('btn-auto-isp').addEventListener('click', async () => {
   const box = document.getElementById('bc-result');
   box.classList.remove('hidden');
-  box.innerHTML = '⏳ İnternet hattınız için çoklu platform testi yapılıyor (Discord, Kick, Twitch, Roblox — ~15 sn)...';
+  bindLabel(box, () => t('⏳ İnternet hattınız için çoklu platform testi yapılıyor (Discord, Kick, Twitch, Roblox — ~15 sn)...'), 'innerHTML');
   try {
     const res = await apiGet({ action: 'auto_isp' });
-    const rows = (res.results || []).map(r => `
+    const rows = () => (res.results || []).map(r => `
       <div class="health-row">
-        <span>${r.hits > 0 ? '✅' : '❌'} ${r.name}</span>
-        <span style="color:var(--muted)">${r.hits}/4 Site • Ort: ${r.avg}s</span>
+        <span>${r.hits > 0 ? '✅' : '❌'} ${escapeText(t(r.name))}</span>
+        <span style="color:var(--muted)">${r.hits}/4 ${t('Site • Ort')}: ${r.avg}s</span>
       </div>
     `).join('');
     if (res.ok) {
-      box.innerHTML = `<div style="color:var(--accent);font-weight:700;margin-bottom:6px;">🏆 İnternetiniz İçin En İyi: ${res.best_name} (${res.best_score}/4, ${res.best_avg}s) — Uygulandı!</div>${rows}`;
-      showToast(`${res.best_name} uygulandı!`);
+      bindLabel(box, () => `<div style="color:var(--accent);font-weight:700;margin-bottom:6px;">🏆 ${t('İnternetiniz İçin En İyi')}: ${escapeText(t(res.best_name))} (${res.best_score}/4, ${res.best_avg}s) — ${t('Uygulandı!')}</div>${rows()}`, 'innerHTML');
+      showToast(`${t(res.best_name)} ${t('uygulandı!')}`);
       refreshStatus(true);
     } else {
-      box.innerHTML = `<div style="color:#f87171;font-weight:700;margin-bottom:6px;">❌ ${res.error || 'Uygun strateji bulunamadı.'}</div>${rows}`;
+      bindLabel(box, () => `<div style="color:#f87171;font-weight:700;margin-bottom:6px;">❌ ${escapeText(t(res.error || 'Uygun strateji bulunamadı.'))}</div>${rows()}`, 'innerHTML');
     }
   } catch (e) {
-    box.innerHTML = '❌ Test sırasında bağlantı hatası oluştu.';
+    bindLabel(box, () => t('❌ Test sırasında bağlantı hatası oluştu.'), 'innerHTML');
   }
 });
 

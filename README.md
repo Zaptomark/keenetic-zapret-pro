@@ -16,6 +16,12 @@ Keenetic modemler için hazırlanmış; **tek komutla kurulan**, bilgisayara eks
 
 > **Kurulumdan önce** — [Kurulum betiğini](install.sh) inceleyin ve mevcut ayarlarınızı yedekleyin. Betik çalışan lighttpd ve Zapret2 servislerini durdurabilir. Web panelini seçerseniz mevcut lighttpd yapılandırmasının üzerine yazar.
 
+### Dil seçimi
+
+İlk kurulumda **Enter** ile Türkçe devam edin veya İngilizce için **2** yazın. **PuTTY** üzerinden daha sonra `zpro` ana menüsünde **L** tuşuna basıp **Enter** ile dil menüsünü açabilirsiniz. `1` Türkçe, `2` İngilizce, `0` değişiklik yapmadan geri döner.
+
+**Web panelinde** üst çubuktaki 🌐 **Dil / Language** listesini kullanın. Web tercihi her tarayıcıda ayrı saklanır. Kurulum ve terminal tercihi modemde saklanır. Dil değişikliği servisi yeniden başlatmaz. Mevcut kurulumlarda güncellemeden sonra paneli yenileyin.
+
 ### Hızlı Kurulum Komutu (PuTTY — `exec sh` sonrası)
 ```sh
 curl -sL https://raw.githubusercontent.com/Zaptomark/keenetic-zapret-pro/main/install.sh | sh
@@ -114,7 +120,8 @@ flowchart LR
    curl -sL https://raw.githubusercontent.com/Zaptomark/keenetic-zapret-pro/main/install.sh | sh
    ```
 2. PuTTY siyah ekranının ortasına **farenin sağ tuşuyla bir kez tıklayın** (komut otomatik yapışacaktır) ve **Enter**'a basın.
-3. Kurulum sırasında size 3 kısa soru sorulacak:
+3. Kurulumdaki seçimleri sırayla yapın.
+   - **Dil / Language** — Türkçe için `1`, İngilizce için `2` yazıp Enter’a basın.
    - **İnternet Sağlayıcınız:** Örneğin Türk Telekom kullanıyorsanız `1`, Superonline ise `2` yazıp Enter'a basın.
    - **Filtreleme Modu:** Tüm sitelerde otomatik çalışması için `1` yazıp Enter'a basın.
    - **Web Arayüzü kurulsun mu?:** `E` yazıp Enter'a basın.

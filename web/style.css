@@ -94,6 +94,13 @@ body {
 .accent { color: var(--accent); }
 
 .topbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.language-picker { position: relative; display: inline-flex; align-items: center; }
+.language-picker span { position: absolute; left: 9px; pointer-events: none; font-size: 14px; }
+.language-picker #ui-language {
+  width: auto; min-width: 118px; min-height: 36px; margin: 0;
+  padding: 7px 26px 7px 31px; cursor: pointer; font-size: 13px;
+}
+
 
 .status-pill {
   display: inline-flex; align-items: center; gap: 8px;

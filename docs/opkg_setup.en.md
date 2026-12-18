@@ -61,7 +61,7 @@ df -h /opt
 
 - **USB storage.** Use ext4 for Linux file permissions and keep the drive attached.
 - **DNS.** If you use built-in filtering such as SafeDNS, SkyDNS or Yandex.DNS, check for conflicts before changing providers. Keep required protections in place. See [Keenetic’s encrypted DNS guide](https://support.keenetic.com/hero-dsl/kn-2410/en/25049-dot-and-doh-proxy-servers-for-dns-requests-encryption.html).
-- **IPv6.** If your ISP does not provide IPv6, leave ZPro’s **IPv6 Desteği** (IPv6 support) off.
+- **IPv6.** If your ISP does not provide IPv6, leave ZPro’s **IPv6 support** off.
 - **Startup.** Check the OPKG startup script setting. A typical Entware installation uses `/opt/etc/init.d/rc.unslung` to start services after a reboot.
 
 [Return to the ZPro installation guide](../README.en.md#installation)

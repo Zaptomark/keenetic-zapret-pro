@@ -14,7 +14,12 @@
 
 ZPro runs on a Keenetic router. Use the **web panel** on your phone or computer to manage Zapret2, choose a DNS provider and monitor the router. You can also manage ZPro over SSH with the **`zpro` terminal menu**. Once installed, ZPro runs independently of your computer.
 
-The installer, screenshots and controls are in Turkish. This guide keeps the labels you’ll see on screen and explains them in English.
+### Language
+
+Turkish is the default. At the first **Dil / Language** prompt, enter **2** for English. The screenshots below show the Turkish interface.
+
+- **Terminal** — Run `zpro`, press **L** and then **Enter**. Choose `1` for Turkish, `2` for English or `0` to go back. The router remembers your choice.
+- **Web panel** — Select **English** from the 🌐 **Dil / Language** menu in the top bar. Each browser remembers its own choice. Switching languages keeps unsaved settings and does not restart the service. Refresh the panel after upgrading an existing installation.
 
 ### Quick install
 
@@ -26,7 +31,7 @@ Already have [Entware](docs/opkg_setup.en.md) and `curl`? Run this in the router
 curl -sL https://raw.githubusercontent.com/Zaptomark/keenetic-zapret-pro/main/install.sh | sh
 ```
 
-[How to answer the three prompts](#installer-prompts) · [Open the web panel](#4-open-the-panel-and-choose-dns)
+[Installer prompts](#installer-prompts) · [Open the web panel](#4-open-the-panel-and-choose-dns)
 
 ---
 
@@ -122,17 +127,18 @@ curl -sL https://raw.githubusercontent.com/Zaptomark/keenetic-zapret-pro/main/in
 
 | On screen | What to enter |
 | --- | --- |
-| **İnternet Servis Sağlayıcınızı Seçin** — internet provider | `1` Türk Telekom, `2` Superonline, `3` TurkNet, `4` Kablonet or `5` Vodafone. The default is Türk Telekom. There is no dedicated preset for other providers. |
-| **Filtreleme Modu Seçin** — filtering mode | `1` Global applies to all sites, `2` Autohostlist learns domains automatically, `3` Hostlist applies only to domains you list. |
-| **Modern Web Arayüzü … kurulsun mu?** — install the web panel | Press **Enter** or type `E` for yes. Type `H` for terminal only. |
+| **Dil / Language** | Choose `1` for Türkçe or `2` for English. Press **Enter** to keep the default shown. |
+| **Select your internet provider** | `1` Türk Telekom, `2` Superonline, `3` TurkNet, `4` Kablonet or `5` Vodafone. The default is Türk Telekom. There is no dedicated preset for other providers. |
+| **Select filtering mode** | `1` Global applies to all sites, `2` Autohostlist learns domains automatically, `3` Hostlist applies only to domains you list. |
+| **Install the web panel (port 8088)?** | Press **Enter** or type `Y` for yes. Type `N` for terminal only. |
 
-Wait for **KURULUM TAMAMLANDI!** (installation complete). Note the panel URL printed by the installer. Type `zpro` in the shell to open the terminal menu.
+Wait for **INSTALLATION COMPLETE!**. Note the panel URL printed by the installer. Type `zpro` in the shell to open the terminal menu.
 
 ### 4. Open the panel and choose DNS
 
 1. On the same trusted network, open the address printed at installation, typically `http://192.168.1.1:8088`. For a terminal-only installation, use option `4` in the `zpro` main menu instead.
-2. Open **Eklentiler & DNS** (Add-ons and DNS).
-3. Choose a provider, such as **Cloudflare DoH** or **AdGuard DNS** for ad filtering. Select **Kur & Aktif Et** (Install and activate).
+2. Select **English** in the language menu, then open **Add-ons & DNS**.
+3. Choose a provider, such as **Cloudflare DoH** or **AdGuard DNS** for ad filtering. Select **Install and activate**.
 4. If the router already uses DNS filters such as SafeDNS, SkyDNS or Yandex.DNS, check for conflicting settings. Keep any filtering policies your network requires.
 
 ---
@@ -149,11 +155,11 @@ Check that you installed the web panel and that your device is on the router’s
 
 **Some sites or streams are slow or unavailable. What can I check?**
 
-Check the active provider under **Eklentiler & DNS**. Under **Optimizasyon & Filtreleme** (Optimization and filtering), choose **İnternetime Göre Otomatik Bul** (Find settings for my connection) to run the connection tests.
+Check the active provider under **Add-ons & DNS**. Under **Optimization & filtering**, choose **Find settings for my connection** to run the connection tests.
 
 **How do I update ZPro?**
 
-Click **Güncelle** (Update) in the upper right of the panel. Alternatively, run `zpro` and choose `9` from the **main menu**. Confirm the update.
+Click **Update** in the upper right of the panel. Alternatively, run `zpro` and choose `9` from the **main menu**. Confirm the update.
 
 **How do I remove ZPro?**
 

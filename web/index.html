@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Keenetic Zapret Pro // Kontrol Merkezi</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2310b981'/%3E%3Cstop offset='100%25' stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M35 10L15 36h15l-3 18 22-26H34l1-18z' fill='%23022c22'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css?v=12">
+  <link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
   <div class="bg-glow bg-glow-1"></div>
@@ -28,6 +28,13 @@
       </div>
 
       <div class="topbar-actions">
+        <label class="language-picker" title="Dil / Language">
+          <span aria-hidden="true">🌐</span>
+          <select class="input" id="ui-language" aria-label="Dil / Language">
+            <option value="tr" lang="tr" selected>Türkçe</option>
+            <option value="en" lang="en">English</option>
+          </select>
+        </label>
         <button class="btn btn-icon" id="btn-mode-toggle" title="Koyu / Açık Tema">☀️ Açık</button>
         <div class="theme-dots" title="Vurgu Rengi">
           <button class="tdot" data-theme="emerald" style="background:#10b981"></button>
@@ -621,6 +628,6 @@
   </footer>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="app.js?v=12"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>
