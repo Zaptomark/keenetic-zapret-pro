@@ -1,16 +1,20 @@
 # Keenetic Zapret Pro (ZPro)
 
+**Türkçe** · [English](README.en.md)
+
 [![Platform](https://img.shields.io/badge/Platform-Keenetic%20OS-1f6feb?style=for-the-badge)](https://keenetic.com.tr)
 [![Entware](https://img.shields.io/badge/Environment-Entware%20%2F%20OPKG-orange?style=for-the-badge)](docs/opkg_kurulumu.md)
 ![Engine](https://img.shields.io/badge/Engine-Zapret2%20(nfqws2)-10b981?style=for-the-badge)
 [![Interface](https://img.shields.io/badge/UI-Web%20Panel%20%2B%20CLI-06b6d4?style=for-the-badge)](#görsel-tur)
 <br>
 [![OPKG Kılavuzu](https://img.shields.io/badge/Kılavuz-OPKG%20Kurulumu-success?style=for-the-badge)](docs/opkg_kurulumu.md)
-[![Sıfırdan Kurulum](https://img.shields.io/badge/Rehber-Sıfırdan%20Kurulum-blue?style=for-the-badge)](#hiç-bilmeyenler-için-sıfırdan-kurulum-rehberi)
+[![Sıfırdan Kurulum](https://img.shields.io/badge/Rehber-Sıfırdan%20Kurulum-blue?style=for-the-badge)](#kurulum)
 [![DNS Rehberi](https://img.shields.io/badge/Keenetic-DoH%20%2F%20DoT%20Rehberi-2CA5E0?style=for-the-badge)](https://help.keenetic.com/hc/tr/articles/360007687159-DNS-over-HTTPS-ve-DNS-over-TLS)
 [![Sorun Giderme](https://img.shields.io/badge/Destek-Sorun%20Giderme-8b5cf6?style=for-the-badge)](#sık-karşılaşılan-sorular-sorun-giderme)
 
 Keenetic modemler için hazırlanmış; **tek komutla kurulan**, bilgisayara ekstra program yüklemenize gerek bırakmayan, modem içinden çalışan modern **Web Kontrol Paneli** ve **PuTTY Terminal Menüsü (`zpro`)** sunan ağ yönetim aracıdır.
+
+> **Kurulumdan önce** — [Kurulum betiğini](install.sh) inceleyin ve mevcut ayarlarınızı yedekleyin. Betik çalışan lighttpd ve Zapret2 servislerini durdurabilir. Web panelini seçerseniz mevcut lighttpd yapılandırmasının üzerine yazar.
 
 ### Hızlı Kurulum Komutu (PuTTY — `exec sh` sonrası)
 ```sh
@@ -65,6 +69,8 @@ flowchart LR
 
 ---
 
+<a name="kurulum"></a>
+
 ## Hiç Bilmeyenler İçin Sıfırdan Kurulum Rehberi
 
 ### Gerekenler
@@ -91,7 +97,7 @@ flowchart LR
 ### Adım 2: PuTTY ile Modeme Bağlanın
 1. Bilgisayarınızdan **PuTTY** programını açın.
 2. **Host Name (or IP address)** kutusuna **`192.168.1.1`** yazın (**Port** kısmı **`22`** olarak kalsın) ve **Open** butonuna basın.
-   - *İlk kez bağlanıyorsanız güvenlik uyarısı çıkar; **Accept (Evet)** butonuna basın.*
+   - *İlk bağlantıda SSH anahtarının modeminize ait olduğunu doğruladıktan sonra **Accept (Evet)** butonuna basın.*
 3. Siyah ekranda **`login as:`** yazdığında **`admin`** yazıp **Enter**'a basın.
 4. **`password:`** yazdığında **modem arayüzüne giriş şifrenizi** yazıp **Enter**'a basın.
    - *Not: PuTTY'de şifre yazarken ekranda yıldız veya harf görünmez, bu tamamen normaldir. Şifrenizi yazıp Enter'a basmanız yeterlidir.*
