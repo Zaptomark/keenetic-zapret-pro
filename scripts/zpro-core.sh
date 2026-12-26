@@ -94,6 +94,14 @@ sync_lists() {
         fi
     done
 
+    # Yayın donmasına yol açan video CDN'lerini kullanıcı/auto listesinden temizle (exclude üzerinden temiz akış)
+    for _lf in "$USER_LIST" "$AUTO_LIST"; do
+        if [ -s "$_lf" ]; then
+            grep -vxE 'live-video\.net|ttvnw\.net|jtvnw\.net|googlevideo\.com|kick\.com|twitch\.tv' "$_lf" > "${_lf}.clean" 2>/dev/null || : > "${_lf}.clean"
+            mv "${_lf}.clean" "$_lf"
+        fi
+    done
+
     # Varsayılan exclude listesini ekle (yoksa)
     if [ -f "${ZPRO_DIR}/lists/exclude-default.txt" ]; then
         while IFS= read -r dom || [ -n "$dom" ]; do
@@ -247,9 +255,21 @@ setup_ipset_clients() {
 }
 
 apply_firewall() {
+    # Paralel NDM netfilter kancası çakışmalarını önle (max 3sn bekle)
+    _fw_lock="/tmp/zpro-fw.lock"
+    _w=0
+    while ! mkdir "$_fw_lock" 2>/dev/null; do
+        _w=$((_w + 1))
+        [ "$_w" -ge 6 ] && { rmdir "$_fw_lock" 2>/dev/null || true; break; }
+        sleep 1
+    done
+
     load_conf
     clear_firewall
-    [ "$DPI_PROFILE" = "passthrough" ] && return 0
+    if [ "$DPI_PROFILE" = "passthrough" ]; then
+        rmdir "$_fw_lock" 2>/dev/null || true
+        return 0
+    fi
 
     _wan="$(get_wan_iface)"
     setup_ipset_clients
@@ -295,6 +315,7 @@ apply_firewall() {
 
     iptables -t mangle -I POSTROUTING 1 -j ZPRO_OUT
     iptables -t mangle -I PREROUTING 1 -j ZPRO_IN
+    rmdir "$_fw_lock" 2>/dev/null || true
 }
 
 start_nfqws() {

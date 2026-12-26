@@ -69,6 +69,11 @@ iyzico.com
 param.com.tr
 tosla.com
 ininal.com
+# Canlı Yayın & Video CDN (Donma / Ses Açılınca Takılma Önleyici)
+live-video.net
+ttvnw.net
+jtvnw.net
+googlevideo.com
 # Yerli E-Ticaret & Servisler
 sahibinden.com
 hepsiburada.com
